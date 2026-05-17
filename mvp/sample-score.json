@@ -1,0 +1,59 @@
+{
+  "wallet": "0xabc1230000000000000000000000000000000000",
+  "xHandle": "sample_user",
+  "chain": "avalanche-fuji",
+  "scoreVersion": "mvp-v1",
+  "score": 743,
+  "riskBand": "Good",
+  "confidence": 0.81,
+  "components": {
+    "walletScore": 781,
+    "socialScore": 690,
+    "ecosystemScore": 842,
+    "penalties": 76,
+    "positiveBonus": 50
+  },
+  "creditDecision": {
+    "decision": "approved_conditional",
+    "maxLtv": 0.62,
+    "suggestedApr": 0.1265,
+    "creditLimitUsd": 5250,
+    "collateralRequirement": 0.75,
+    "manualReviewRequired": false
+  },
+  "reasons": [
+    {
+      "code": "STRONG_AVALANCHE_ACTIVITY",
+      "direction": "positive",
+      "impact": 50,
+      "description": "Actividad consistente en Avalanche."
+    },
+    {
+      "code": "REPAID_LOANS",
+      "direction": "positive",
+      "impact": 30,
+      "description": "Historial de préstamos repagados."
+    },
+    {
+      "code": "PAST_LIQUIDATION",
+      "direction": "negative",
+      "impact": -50,
+      "description": "Una liquidación histórica no reciente."
+    },
+    {
+      "code": "MODERATE_CLUSTER_RISK",
+      "direction": "negative",
+      "impact": -26,
+      "description": "Riesgo moderado de similitud con wallets relacionadas."
+    }
+  ],
+  "providerStatus": {
+    "fairclubProfile": "ok",
+    "fairclubSocialImpact": "ok",
+    "fairclubTokenHolder": "ok",
+    "avalancheOnchain": "ok"
+  },
+  "scoreHash": "0xscorehash_placeholder",
+  "issuedAt": "2026-05-17T13:07:47+02:00",
+  "expiresAt": "2026-06-16T13:07:47+02:00"
+}

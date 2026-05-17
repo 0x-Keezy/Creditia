@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Creditia · crédito sin banco</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; background: #070707; overflow: hidden; font-family: "Sora", system-ui, sans-serif; }
+
+    #fit {
+      position: fixed; inset: 0;
+    }
+    #stage {
+      width: 1280px; height: 920px;
+      position: absolute;
+      top: 0; left: 0;
+      transform-origin: top left;
+    }
+
+    #controls {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      padding: 12px 28px;
+      display: flex; align-items: center; gap: 10px;
+      background: linear-gradient(to top, rgba(7,7,7,.96) 60%, transparent);
+      z-index: 200;
+      font-family: "Geist Mono", monospace;
+      font-size: 10px;
+      color: rgba(242,235,221,.32);
+      letter-spacing: .1em;
+    }
+    #controls .label { letter-spacing: .16em; }
+    #controls .sep { color: rgba(242,235,221,.12); margin: 0 4px; }
+    #controls button {
+      background: transparent;
+      border: 1px solid rgba(242,235,221,.14);
+      color: rgba(242,235,221,.45);
+      padding: 5px 13px;
+      font-family: inherit; font-size: 10px;
+      letter-spacing: .1em; cursor: pointer;
+      transition: border-color .18s, color .18s;
+    }
+    #controls button:hover { border-color: rgba(242,235,221,.3); color: rgba(242,235,221,.8); }
+    #controls button.active { border-color: #FF2D38; color: #F2EBDD; }
+    #controls .spacer { flex: 1; }
+    #controls .site-link a {
+      color: rgba(242,235,221,.32); text-decoration: none;
+      font-family: "Geist Mono", monospace; font-size: 10px; letter-spacing: .1em;
+    }
+    #controls .site-link a:hover { color: #F2EBDD; }
+
+    #loading {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: #070707; z-index: 999;
+      font-family: "Geist Mono", monospace; font-size: 11px;
+      color: rgba(242,235,221,.32); letter-spacing: .2em;
+    }
+
+    @keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes fadeUp  { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeDown{ from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes scaleIn { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
+    @keyframes pulse   { 0%,100% { opacity: .35; } 50% { opacity: .9; } }
+    @keyframes spin    { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes drawPath{ from { stroke-dashoffset: 3000; } to { stroke-dashoffset: 0; } }
+    @keyframes barGrow { from { width: 0; } to { width: var(--tw); } }
+    @keyframes ticker  { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0% 0 0); } }
+  </style>
+</head>
+<body>
+  <div id="loading">LOADING · CREDITIA</div>
+
+  <div id="fit">
+    <div id="stage"></div>
+  </div>
+
+  <div id="controls">
+    <span class="label">PERSONA</span>
+    <button id="btn-solid" class="active" onclick="setPersona('solid')">SÓLIDO</button>
+    <button id="btn-risky" onclick="setPersona('risky')">FRÁGIL</button>
+    <span class="sep">·</span>
+    <span class="label">ESCALA</span>
+    <button id="btn-1000" class="active" onclick="setScale(1000)">0 – 1000</button>
+    <button id="btn-3000" onclick="setScale(3000)">0 – 3000</button>
+    <span class="sep">·</span>
+    <button id="btn-dark" class="active" onclick="setDark(true)">DARK</button>
+    <button id="btn-light" onclick="setDark(false)">LIGHT</button>
+    <span class="spacer"></span>
+    <span class="site-link"><a href="dapp.html">dApp →</a></span>
+  </div>
+
+  <!-- React 18 -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- ── DATA + HELPERS ──────────────────────────────────────── -->
+  <script type="text/babel">
+    const PERSONAS = {
+      solid: {
+        id: 'solid', name: 'Solano', ens: 'solano.avax', handle: '@solanocrypto',
+        wallet: '0x4f8a · 2cE1 · 9d11 · 82c1', walletShort: '0x4f8a…82c1',
+        bio: 'Constructor DeFi · Activa en Avalanche desde 2021 · Validador delegado',
+        avatarHue: 24, band: 'SÓLIDO', bandTone: 'green', bandHex: '#19c37d',
+        totalScore: 820, walletScore: 412, socialScore: 408, sybilScore: 92, confidence: 0.91,
+        walletAge: { days: 1834, label: '5 años, 1 mes', since: 'feb 2021' },
+        txCount: 2847, avaxStaked: 412.5, avaxStakedUsd: 14018, realizedPnl: 18420,
+        liquidations: 0, protocols: 14, avalancheTx: 2104, repagoRate: 1.0,
+        drawdownMax: 0.18, diversityIndex: 0.74, smartMoneyInteractions: 12,
+        socialAge: { years: 6.2, since: 'mar 2020' }, followers: 8412, following: 1240,
+        smartFollowers: 41, botLikelihood: 0.03, engagementQuality: 0.84,
+        realName: 'Verificado · doxxed', rugOverlap: 'Ninguno',
+        pulse: [4,6,5,8,7,9,11,8,12,10,9,13,11,10,12,9,11,14,12,11,10,13,15,12,11,10,12,14,11,13],
+        pnlSeries: [0,240,410,380,510,720,920,1180,1340,1580,1810,2240,2710,3220,3640,4120,4860,5440,6210,7090,8240,9580,11420,13180,14820,16240,17120,17840,18120,18420],
+        reasonsPositive: [
+          { weight: 18, label: 'Wallet con 5+ años de historial limpio', detail: 'Primera tx feb 2021 · sin liquidaciones', src: 'avalanche' },
+          { weight: 14, label: '14 protocolos DeFi · repago 100%', detail: 'Benqi, Trader Joe, GMX, Pangolin, Aave Fuji', src: 'debank' },
+          { weight: 12, label: '412 AVAX staked en validadores activos', detail: '$14,018 stake · 2 validadores · 0 slashings', src: 'avalanche' },
+          { weight: 11, label: 'Cuenta X · 6+ años · 41 smart followers', detail: 'Verificada · seguida por @ava_labs · @benqi', src: 'fair.club' },
+          { weight: 9, label: 'Patrón smart-money receiver', detail: '12 interacciones con clusters etiquetados', src: 'arkham' },
+        ],
+        reasonsNegative: [
+          { weight: -6, label: 'Concentración 62% en USDC', detail: 'Diversificación recomendada para mejorar banda', src: 'debank' },
+          { weight: -3, label: 'Volumen 30D por debajo de mediana', detail: '−42% vs media trailing 6m', src: 'glacier' },
+        ],
+        tribes: ['Avalanche','DeFi Builder','Validators'],
+        archetypes: ['Validator','Lender','Long-term holder'],
+        associates: ['@ava_labs','@benqi','@traderjoe_xyz'],
+      },
+      risky: {
+        id: 'risky', name: 'crowd0xb', ens: 'no resuelve', handle: '@dgenfarmoor',
+        wallet: '0xFa11 · 8B7d · D040 · 91dd', walletShort: '0xFa11…91dd',
+        bio: 'Sin biografía · cuenta creada hace 87 días',
+        avatarHue: 350, band: 'FRÁGIL', bandTone: 'red', bandHex: '#ff4e5a',
+        totalScore: 310, walletScore: 142, socialScore: 121, sybilScore: 28, confidence: 0.74,
+        walletAge: { days: 47, label: '1 mes, 17 días', since: 'mar 2026' },
+        txCount: 312, avaxStaked: 0, avaxStakedUsd: 0, realizedPnl: -2840,
+        liquidations: 2, protocols: 3, avalancheTx: 89, repagoRate: 0.42,
+        drawdownMax: 0.71, diversityIndex: 0.21, smartMoneyInteractions: 0,
+        socialAge: { years: 0.24, since: 'feb 2026' }, followers: 184, following: 2104,
+        smartFollowers: 1, botLikelihood: 0.62, engagementQuality: 0.21,
+        realName: 'No verificado · burner', rugOverlap: '3 contratos coincidentes',
+        pulse: [0,0,0,0,0,2,5,8,14,22,18,9,4,2,12,18,24,19,8,3,2,1,4,8,16,21,15,7,3,2],
+        pnlSeries: [0,120,320,440,510,380,210,-120,-480,-820,-1240,-1580,-1840,-2210,-2480,-2710,-2620,-2540,-2710,-2890,-3120,-3340,-3210,-3080,-2980,-2920,-2880,-2850,-2820,-2840],
+        reasonsPositive: [
+          { weight: 4, label: 'Wallet activa en últimos 7 días', detail: 'Tx diaria · sin interrupciones >24h', src: 'glacier' },
+          { weight: 3, label: 'Sin exposición a contratos rug confirmados', detail: '0 matches vs lista Arkham', src: 'arkham' },
+        ],
+        reasonsNegative: [
+          { weight: -22, label: 'Wallet con 47 días de vida', detail: 'Por debajo del umbral mínimo de 180 días', src: 'avalanche' },
+          { weight: -18, label: '2 liquidaciones en últimos 30 días', detail: '−$1,240 + −$890 en Benqi Avalanche', src: 'debank' },
+          { weight: -16, label: 'Cuenta X con 87 días · 62% bot likelihood', detail: 'Engagement bajo · seguidores recién creados', src: 'fair.club' },
+          { weight: -12, label: 'Cluster de 4 wallets vinculadas detectado', detail: 'Patrón wallet hopping · misma fuente USDC', src: 'cielo' },
+          { weight: -8, label: 'Drawdown −71% sin recuperación', detail: 'PnL realizado: −$2,840 últimos 30 días', src: 'debank' },
+        ],
+        tribes: ['Airdrop farmer','Memecoins'],
+        archetypes: ['Farmer','Burner wallet','New account'],
+        associates: ['—'],
+      },
+    };
+
+    const fmt = {
+      usd: (n) => '$' + Math.round(n).toLocaleString('en-US'),
+      usdc: (n) => '$' + Math.round(n).toLocaleString('en-US') + ' USDC',
+      num: (n) => Number(n).toLocaleString('en-US'),
+      pct: (n) => Math.round(n * 100) + '%',
+      pct1: (n) => (n * 100).toFixed(1) + '%',
+      signed: (n) => (n > 0 ? '+' : '') + n.toLocaleString('en-US'),
+      signedUsd: (n) => (n > 0 ? '+$' : '−$') + Math.abs(n).toLocaleString('en-US'),
+    };
+
+    function scoreOnScale(persona, scale) {
+      if (scale === 3000) return Math.round(persona.totalScore * 3);
+      return persona.totalScore;
+    }
+
+    Object.assign(window, { PERSONAS, fmt, scoreOnScale });
+  </script>
+
+  <!-- ── DIRECTION E · ABSTRACT COMPONENT ───────────────────── -->
+  <script type="text/babel">
+    (function () {
+      const { useState, useEffect, useMemo, useRef } = React;
+
+      const RED = '#FF2D38';
+      const RED_DIM = '#A8181E';
+      const CREAM = '#F2EBDD';
+      const INK = '#0B0B0B';
+
+      const screens = [
+        { id: 'landing',   label: 'credit without a bank' },
+        { id: 'onboard',   label: 'inputs converge' },
+        { id: 'dashboard', label: 'a single number' },
+        { id: 'breakdown', label: 'reading the print' },
+        { id: 'lending',   label: 'tokens → credit' },
+      ];
+
+      function pal(dark) {
+        return dark ? {
+          bg: '#070707', ink: CREAM, sub: 'rgba(242,235,221,.55)', mute: 'rgba(242,235,221,.32)',
+          faint: 'rgba(242,235,221,.14)', rule: 'rgba(242,235,221,.10)',
+        } : {
+          bg: '#F2EBDD', ink: '#0B0B0B', sub: 'rgba(11,11,11,.60)', mute: 'rgba(11,11,11,.36)',
+          faint: 'rgba(11,11,11,.14)', rule: 'rgba(11,11,11,.10)',
+        };
+      }
+
+      function calcFw() {
+        const s = Math.min(window.innerWidth / 1280, (window.innerHeight - 48) / 920);
+        return window.innerWidth / s;
+      }
+
+      function AbstractFrame({ persona, scale, density, dark }) {
+        const [scrollProg, setScrollProg] = useState(0);
+        const [fw, setFw] = useState(calcFw);
+        const targetRef = useRef(0);
+        const rafRef = useRef(null);
+        const c = pal(dark);
+
+        // Update fw on resize
+        useEffect(() => {
+          function onResize() { setFw(calcFw()); }
+          window.addEventListener('resize', onResize);
+          return () => window.removeEventListener('resize', onResize);
+        }, []);
+
+        // Smooth scroll engine
+        useEffect(() => {
+          function tick() {
+            setScrollProg(prev => {
+              const diff = targetRef.current - prev;
+              if (Math.abs(diff) < 0.0008) return targetRef.current;
+              rafRef.current = requestAnimationFrame(tick);
+              return prev + diff * 0.06;
+            });
+          }
+          function onWheel(e) {
+            e.preventDefault();
+            targetRef.current = Math.max(0, Math.min(4, targetRef.current + e.deltaY / 900));
+            cancelAnimationFrame(rafRef.current);
+            rafRef.current = requestAnimationFrame(tick);
+          }
+          const stage = document.getElementById('stage');
+          stage.addEventListener('wheel', onWheel, { passive: false });
+          return () => { stage.removeEventListener('wheel', onWheel); cancelAnimationFrame(rafRef.current); };
+        }, []);
+
+        const goTo = (idx) => {
+          targetRef.current = Math.max(0, Math.min(4, idx));
+          cancelAnimationFrame(rafRef.current);
+          function tick() {
+            setScrollProg(prev => {
+              const diff = targetRef.current - prev;
+              if (Math.abs(diff) < 0.0008) return targetRef.current;
+              rafRef.current = requestAnimationFrame(tick);
+              return prev + diff * 0.06;
+            });
+          }
+          rafRef.current = requestAnimationFrame(tick);
+        };
+
+        // progress[i]: 0 = not yet visible, 1 = fully in view
+        const prog = (i) => Math.max(0, Math.min(1, scrollProg - i + 1));
+
+        const padX = (fw - 1280) / 2;
+        const translateX = -scrollProg * fw;
+
+        return (
+          <div style={{
+            width: 1280, height: 920, background: c.bg, color: c.ink,
+            fontFamily: '"Sora", system-ui, sans-serif', position: 'relative', overflow: 'visible',
+          }}>
+            <Wordmark c={c} />
+            <CornerNav c={c} screens={screens} scrollProg={scrollProg} goTo={goTo} />
+
+            {/* Full-viewport rail — extends beyond stage edges so transitions fill the screen */}
+            <div style={{ position: 'absolute', left: -padX, top: 0, width: fw * 5, height: 920,
+              transform: `translateX(${translateX}px)`, willChange: 'transform' }}>
+              {[
+                <Landing c={c} dark={dark} persona={persona} goTo={goTo} />,
+                <Inputs c={c} dark={dark} persona={persona} progress={prog(1)} goTo={goTo} />,
+                <ScoreDashboard c={c} dark={dark} persona={persona} scale={scale} progress={prog(2)} />,
+                <ReadingPrint c={c} dark={dark} persona={persona} scale={scale} progress={prog(3)} />,
+                <CollateralCredit c={c} dark={dark} persona={persona} scale={scale} progress={prog(4)} />,
+              ].map((screen, i) => (
+                <div key={i} style={{ position: 'absolute', left: fw * i, top: 0, width: fw, height: 920, background: c.bg }}>
+                  <div style={{ position: 'absolute', left: padX, top: 0, width: 1280, height: 920 }}>
+                    {screen}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <Footnote c={c} persona={persona} scrollProg={scrollProg} totalScreens={5} goTo={goTo} />
+          </div>
+        );
+      }
+
+      function Wordmark({ c }) {
+        return (
+          <div style={{ position: 'absolute', top: 28, left: 36, display: 'flex', alignItems: 'center', gap: 10, zIndex: 10 }}>
+            <svg width="22" height="22" viewBox="0 0 24 24">
+              <polygon points="12,3.5 21.5,20.5 2.5,20.5" fill="none" stroke={RED} strokeWidth="1.5" />
+              <polygon points="12,8 17.5,18 6.5,18" fill={RED} />
+            </svg>
+            <span style={{ fontFamily: '"Geist Mono", monospace', fontSize: 13, color: c.ink, letterSpacing: '.02em' }}>creditia</span>
+          </div>
+        );
+      }
+
+      function CornerNav({ c, screens, scrollProg, goTo }) {
+        return (
+          <div style={{ position: 'absolute', top: 28, right: 36, display: 'flex', gap: 22, zIndex: 10, fontFamily: '"Geist Mono", monospace', fontSize: 11 }}>
+            {screens.map((s, i) => {
+              const on = Math.abs(scrollProg - i) < 0.5;
+              return (
+                <button key={s.id} onClick={() => goTo(i)} style={{
+                  background: 'transparent', border: 'none', padding: 0, cursor: 'pointer',
+                  color: on ? c.ink : c.mute, letterSpacing: '.02em',
+                  borderBottom: on ? `1px solid ${RED}` : '1px solid transparent', paddingBottom: 2,
+                  transition: 'color .3s ease, border-color .3s ease',
+                }}>
+                  <span style={{ color: c.mute, marginRight: 5 }}>{String(i+1).padStart(2,'0')}</span>{s.label}
+                </button>
+              );
+            })}
+          </div>
+        );
+      }
+
+      function Footnote({ c, persona, scrollProg, totalScreens, goTo }) {
+        return (
+          <div style={{ position: 'absolute', bottom: 28, left: 0, right: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 36px', zIndex: 10 }}>
+            <div style={{ fontFamily: '"Geist Mono", monospace', fontSize: 10, color: c.mute, display: 'flex', gap: 16, alignItems: 'center', letterSpacing: '.04em' }}>
+              <span>v0.4.2</span>
+              <span style={{ color: c.faint }}>·</span>
+              <span>{persona.walletShort}</span>
+              <span style={{ color: c.faint }}>·</span>
+              <span style={{ color: RED }}>● fuji</span>
+            </div>
+            {/* Scroll progress dots */}
+            <div style={{ display: 'flex', gap: 7, alignItems: 'center' }}>
+              {Array.from({ length: totalScreens }).map((_, i) => {
+                const dist = Math.abs(scrollProg - i);
+                const active = dist < 0.5;
+                return (
+                  <button key={i} onClick={() => goTo(i)} style={{
+                    width: active ? 20 : 6, height: 6, background: active ? RED : c.faint,
+                    border: 'none', cursor: 'pointer', padding: 0,
+                    transition: 'width .35s cubic-bezier(.16,1,.3,1), background .35s ease',
+                  }} />
+                );
+              })}
+            </div>
+          </div>
+        );
+      }
+
+      // ── 01 LANDING ────────────────────────────────────────────
+      function Landing({ c, dark, persona, goTo }) {
+        const [ready, setReady] = useState(false);
+        useEffect(() => { const t = setTimeout(() => setReady(true), 60); return () => clearTimeout(t); }, []);
+        const W = 1280, H = 920;
+        const chartTop = 220, chartBot = 540;
+        const seriesLen = 200;
+        const baseSeries = useMemo(() => {
+          let v = 0.42; const out = [];
+          for (let i = 0; i < seriesLen; i++) {
+            v += (Math.sin(i*.31)*.008)+(Math.cos(i*.12)*.012)+(Math.random()-.5)*.015;
+            v = Math.max(0.18, Math.min(0.92, v+0.0008)); out.push(v);
+          }
+          return out;
+        }, []);
+
+        const branchStartX = 1000, branchEndX = 1190;
+        const lastY = baseSeries[seriesLen - 1];
+        const yToPx = (y) => chartBot - y*(chartBot-chartTop);
+        const xToPx = (i) => (i/(seriesLen-1))*(branchStartX-100)+100;
+        const baselinePath = baseSeries.map((y,i) => `${i===0?'M':'L'} ${xToPx(i).toFixed(1)} ${yToPx(y).toFixed(1)}`).join(' ');
+        const startPt = { x: branchStartX, y: yToPx(lastY) };
+        const branches = [
+          { x: branchEndX, y: yToPx(Math.min(0.92, lastY+0.18)), color: RED, label: 'CRÉDITO DESBLOQUEADO', sub: '$42k línea · 6.2% APR' },
+          { x: branchEndX, y: yToPx(lastY-0.02), color: c.sub, label: 'SOBRECOLATERALIZADO', sub: '150% colateral · status quo' },
+          { x: branchEndX, y: yToPx(Math.max(0.08, lastY-0.22)), color: c.mute, label: 'SIN HISTORIAL', sub: 'fuera del sistema banco' },
+        ];
+
+        return (
+          <div style={{ position: 'absolute', inset: 0, animation: 'fadeIn .45s ease' }}>
+            <svg viewBox={`0 0 ${W} ${H}`} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
+              <line x1="100" y1={chartTop} x2={W-90} y2={chartTop} stroke={c.faint} strokeWidth=".5" strokeDasharray="2 4" style={{ animation: ready ? 'fadeIn .6s ease .1s both' : 'none' }} />
+              <line x1="100" y1={chartBot} x2={W-90} y2={chartBot} stroke={c.faint} strokeWidth=".5" strokeDasharray="2 4" style={{ animation: ready ? 'fadeIn .6s ease .15s both' : 'none' }} />
+              {[0,0.25,0.5,0.75,1].map(t => (
+                <line key={t} x1={100+t*(branchStartX-100)} y1={chartTop} x2={100+t*(branchStartX-100)} y2={chartBot} stroke={c.faint} strokeWidth=".3" style={{ animation: ready ? `fadeIn .5s ease ${.1+t*.1}s both` : 'none' }} />
+              ))}
+              <path d={baselinePath} fill="none" stroke={c.ink} strokeWidth="1.3" opacity=".9"
+                strokeDasharray="3000" strokeDashoffset={ready ? 0 : 3000}
+                style={{ transition: 'stroke-dashoffset 1.8s cubic-bezier(.16,1,.3,1) .2s' }} />
+              <line x1={branchStartX} y1={chartTop-20} x2={branchStartX} y2={chartBot+20} stroke={c.sub} strokeWidth=".8" strokeDasharray="3 3" />
+              <text x={branchStartX+8} y={chartBot+16} fontFamily="Geist Mono, monospace" fontSize="10" fill={c.sub} letterSpacing=".08em">today · score breaks here</text>
+              {branches.map((b, idx) => (
+                <g key={idx} style={{ animation: ready ? `fadeIn .5s ease ${1.6+idx*.18}s both` : 'none' }}>
+                  <path d={`M ${startPt.x} ${startPt.y} C ${startPt.x+60} ${startPt.y}, ${b.x-60} ${b.y}, ${b.x} ${b.y}`}
+                    fill="none" stroke={b.color} strokeWidth={idx===0?2:1} opacity={idx===0?1:.6}
+                    strokeDasharray="400" strokeDashoffset={ready ? 0 : 400}
+                    style={{ transition: `stroke-dashoffset .7s cubic-bezier(.16,1,.3,1) ${1.6+idx*.18}s` }} />
+                  <circle cx={b.x} cy={b.y} r={idx===0?4.5:3} fill={b.color} />
+                  <text x={b.x+10} y={b.y+4} fontFamily="Geist Mono, monospace" fontSize={idx===0?11:10} fill={b.color} letterSpacing=".08em" fontWeight={idx===0?600:400}>{b.label}</text>
+                  <text x={b.x+10} y={b.y+18} fontFamily="Geist Mono, monospace" fontSize="9" fill={c.mute} letterSpacing=".06em">{b.sub}</text>
+                </g>
+              ))}
+              <text x="100" y={chartTop-18} fontFamily="Geist Mono, monospace" fontSize="10" fill={c.mute} letterSpacing=".1em">CREDIT CONFIDENCE · from on-chain footprint to a single price</text>
+            </svg>
+            <div style={{ position: 'absolute', left: 36, bottom: 70, maxWidth: 880, animation: ready ? 'fadeUp .7s cubic-bezier(.16,1,.3,1) .4s both' : 'none' }}>
+              <h1 style={{ margin: 0, fontFamily: '"Sora", sans-serif', fontSize: 132, fontWeight: 600, lineHeight: .9, letterSpacing: '-.045em', color: c.ink }}>
+                Crédito sin<br /><span style={{ color: RED }}>banco</span>.
+              </h1>
+              <p style={{ margin: '20px 0 0', fontFamily: '"Geist Mono", monospace', fontSize: 12, lineHeight: 1.65, color: c.sub, maxWidth: 600, letterSpacing: '.02em' }}>
+                1.7B personas sin historial bancario. Pero su wallet sí tiene historia.<br />
+                Creditia evalúa solvencia on-chain y desbloquea crédito contra colateral tokenizado.
+              </p>
+              <div style={{ marginTop: 22, display: 'flex', gap: 14, alignItems: 'center' }}>
+                <button onClick={() => goTo(1)} style={{ background: RED, color: c.bg, border: 'none', padding: '11px 18px', fontFamily: '"Geist Mono", monospace', fontSize: 12, letterSpacing: '.06em', cursor: 'pointer', fontWeight: 600 }}>solicitar crédito →</button>
+                <span style={{ fontFamily: '"Geist Mono", monospace', fontSize: 11, color: c.mute, letterSpacing: '.06em' }}>fuji testnet · no kyc · no custodia</span>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // ── 02 INPUTS ─────────────────────────────────────────────
+      function Inputs({ c, dark, persona, progress, goTo }) {
+        const ready = progress > 0.08;
+        const W = 1280, H = 920;
+        const groupOnchainX = 760, groupOnchainY = 310;
+        const groupSocialX  = 760, groupSocialY  = 640;
+        const finalX = 1080, finalY = 475;
+
+        const onchainSources = [
+          { y: 230, label: 'wallets · Avalanche C-Chain',  hint: persona.walletAge.label },
+          { y: 290, label: 'registros de actividad',       hint: `${persona.txCount} tx · ${persona.protocols} protocolos` },
+          { y: 350, label: 'otras fuentes on-chain',       hint: 'Glacier · Snowtrace · Arkham · DeBank' },
+        ];
+        const socialSources = [
+          { y: 560, label: 'X · cuenta verificada',        hint: `${persona.handle} · ${persona.socialAge.years.toFixed(1)} años` },
+          { y: 620, label: 'señales de comunidad',         hint: `${persona.smartFollowers} smart followers · bot ${window.fmt.pct(persona.botLikelihood)}` },
+          { y: 680, label: 'otras fuentes sociales',       hint: 'Fair.Club · social impact + token holder' },
+        ];
+
+        return (
+          <div style={{ position: 'absolute', inset: 0, animation: 'fadeIn .4s ease' }}>
+            <svg viewBox={`0 0 ${W} ${H}`} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
+              {onchainSources.map((s, i) => {
+                const lineP = Math.max(0, Math.min(1, (progress - i * 0.12) * 2.5));
+                return (
+                <g key={'oc'+i} style={{ opacity: Math.max(0, Math.min(1, (progress - i*0.1) * 5)) }}>
+                  <path d={`M 200 ${s.y} C 420 ${s.y}, ${groupOnchainX-100} ${groupOnchainY}, ${groupOnchainX-36} ${groupOnchainY}`} fill="none" stroke={RED} strokeWidth="1.1" opacity=".85"
+                    strokeDasharray="600" strokeDashoffset={600 * (1 - lineP)} />
+                  <circle cx="200" cy={s.y} r="3.5" fill={RED} />
+                  <text x="184" y={s.y+4} textAnchor="end" fontFamily="Geist Mono, monospace" fontSize="12" fill={c.ink} letterSpacing=".02em">{s.label}</text>
+                  <text x="184" y={s.y-11} textAnchor="end" fontFamily="Geist Mono, monospace" fontSize="9" fill={c.mute} letterSpacing=".06em">{s.hint}</text>
+                </g>
+                );
+              })}
+              {socialSources.map((s, i) => {
+                const lineP = Math.max(0, Math.min(1, (progress - .35 - i * 0.12) * 2.5));
+                return (
+                <g key={'sc'+i} style={{ opacity: Math.max(0, Math.min(1, (progress - .3 - i*0.1) * 5)) }}>
+                  <path d={`M 200 ${s.y} C 420 ${s.y}, ${groupSocialX-100} ${groupSocialY}, ${groupSocialX-36} ${groupSocialY}`} fill="none" stroke={c.sub} strokeWidth="1.1" opacity=".7"
+                    strokeDasharray="600" strokeDashoffset={600 * (1 - lineP)} />
+                  <circle cx="200" cy={s.y} r="3.5" fill={c.sub} />
+                  <text x="184" y={s.y+4} textAnchor="end" fontFamily="Geist Mono, monospace" fontSize="12" fill={c.ink} letterSpacing=".02em">{s.label}</text>
+                  <text x="184" y={s.y-11} textAnchor="end" fontFamily="Geist Mono, monospace" fontSize="9" fill={c.mute} letterSpacing=".06em">{s.hint}</text>
+                </g>
+                );
+              })}
+              <circle cx={groupOnchainX} cy={groupOnchainY} r="38" fill="none" stroke={RED} strokeWidth="1.5"
+                style={{ opacity: Math.min(1, progress * 3) }} />
+              <circle cx={groupOnchainX} cy={groupOnchainY} r="5" fill={RED} style={{ opacity: Math.min(1, progress * 3) }} />
+              <text x={groupOnchainX} y={groupOnchainY-56} textAnchor="middle" fontFamily="Geist Mono, monospace" fontSize="10" fill={c.sub} letterSpacing=".18em">SCORE ON-CHAIN</text>
+              <text x={groupOnchainX} y={groupOnchainY-42} textAnchor="middle" fontFamily="Geist Mono, monospace" fontSize="9" fill={c.mute} letterSpacing=".06em">{persona.walletScore} / 500</text>
+
+              <circle cx={groupSocialX} cy={groupSocialY} r="38" fill="none" stroke={c.sub} strokeWidth="1.5"
+                style={{ opacity: Math.min(1, Math.max(0, (progress-.3) * 3)) }} />
+              <circle cx={groupSocialX} cy={groupSocialY} r="5" fill={c.sub} style={{ opacity: Math.min(1, Math.max(0, (progress-.3)*3)) }} />
+              <text x={groupSocialX} y={groupSocialY+60} textAnchor="middle" fontFamily="Geist Mono, monospace" fontSize="10" fill={c.sub} letterSpacing=".18em">SCORE SOCIAL</text>
+              <text x={groupSocialX} y={groupSocialY+74} textAnchor="middle" fontFamily="Geist Mono, monospace" fontSize="9" fill={c.mute} letterSpacing=".06em">{persona.socialScore} / 500</text>
+
+              <path d={`M ${groupOnchainX+38} ${groupOnchainY} C 920 ${groupOnchainY}, ${finalX-80} ${finalY}, ${finalX-50} ${finalY}`} fill="none" stroke={RED} strokeWidth="1.6"
+                strokeDasharray="500" strokeDashoffset={500 * Math.max(0, 1 - (progress - .5) * 2.5)} />
+              <path d={`M ${groupSocialX+38} ${groupSocialY} C 920 ${groupSocialY}, ${finalX-80} ${finalY}, ${finalX-50} ${finalY}`} fill="none" stroke={c.sub} strokeWidth="1.3"
+                strokeDasharray="500" strokeDashoffset={500 * Math.max(0, 1 - (progress - .55) * 2.5)} />
+
+              <circle cx={finalX} cy={finalY} r="58" fill="none" stroke={RED} strokeWidth="1.5"
+                style={{ opacity: Math.min(1, Math.max(0, (progress-.7)*5)), transform: `scale(${Math.min(1, Math.max(0.8, 0.8+(progress-.7)*1))})`, transformOrigin: `${finalX}px ${finalY}px` }} />
+              <circle cx={finalX} cy={finalY} r="46" fill="none" stroke={RED} strokeWidth="1" opacity=".35"
+                style={{ opacity: Math.min(.35, Math.max(0, (progress-.75)*1.75)) }} />
+              <text x={finalX} y={finalY-4} textAnchor="middle" fontFamily="Sora, sans-serif" fontWeight="600" fontSize="40" fill={c.ink} letterSpacing="-.02em">{persona.totalScore}</text>
+              <text x={finalX} y={finalY+16} textAnchor="middle" fontFamily="Geist Mono, monospace" fontSize="10" fill={c.sub} letterSpacing=".12em">CREDITIA · {persona.band.toLowerCase()}</text>
+            </svg>
+            <div style={{ position: 'absolute', left: 36, bottom: 70, maxWidth: 540 }}>
+              <p style={{ margin: '0 0 0', fontFamily: '"Geist Mono", monospace', fontSize: 11, lineHeight: 1.65, color: c.sub, letterSpacing: '.02em' }}>
+                Score on-chain — wallets + registros de actividad + otras fuentes.<br />
+                Score social — X + otras fuentes de reputación verificable.
+              </p>
+              <button onClick={() => goTo(2)} style={{ marginTop: 18, background: 'transparent', color: c.ink, border: `1px solid ${RED}`, padding: '10px 16px', fontFamily: '"Geist Mono", monospace', fontSize: 11, letterSpacing: '.06em', cursor: 'pointer' }}>ver el score →</button>
+            </div>
+          </div>
+        );
+      }
+
+      // ── 03 DASHBOARD ──────────────────────────────────────────
+      function ScoreDashboard({ c, dark, persona, scale, progress }) {
+        const totalTarget = window.scoreOnScale(persona, scale);
+        // count-up driven directly by scroll progress (eased)
+        const eased = 1 - Math.pow(1 - Math.min(progress, 1), 2.5);
+        const displayed = Math.round(eased * totalTarget);
+        const W = 1280;
+
+        return (
+          <div style={{ position: 'absolute', inset: 0, opacity: Math.min(1, progress * 2) }}>
+            <DistributionRail c={c} dark={dark} persona={persona} progress={progress} />
+            <div style={{ position: 'absolute', left: 36, top: 200, right: 36, bottom: 200, display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 64, alignItems: 'center' }}>
+              <div style={{ position: 'relative' }}>
+                <div style={{ fontFamily: '"Sora", sans-serif', fontWeight: 600, fontSize: 420, lineHeight: .85, letterSpacing: '-.06em', color: c.ink }}>{window.fmt.num(displayed)}</div>
+                <div style={{ position: 'absolute', top: 12, left: 0, fontFamily: '"Geist Mono", monospace', fontSize: 11, color: c.sub, letterSpacing: '.12em' }}>/ {window.fmt.num(scale)} · score</div>
+                <div style={{ position: 'absolute', bottom: 30, left: 0, display: 'flex', alignItems: 'baseline', gap: 14 }}>
+                  <span style={{ fontFamily: '"Sora", sans-serif', fontSize: 26, fontWeight: 500, color: RED, letterSpacing: '-.01em' }}>band <span style={{ color: c.ink }}>—</span> {persona.band.toLowerCase()}</span>
+                  <span style={{ fontFamily: '"Geist Mono", monospace', fontSize: 11, color: c.mute, letterSpacing: '.08em' }}>conf {(persona.confidence*100).toFixed(1)}%</span>
+                </div>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+                {[
+                  { k:"wallet",      v:`${persona.walletScore}/500`,          note:persona.walletAge.label, accent:true },
+                  { k:"social",      v:`${persona.socialScore}/500`,          note:`${persona.smartFollowers} smart followers` },
+                  { k:"sybil",       v:`${persona.sybilScore}/100`,           note:`bot ${window.fmt.pct(persona.botLikelihood)}` },
+                  null,
+                  { k:"liquidations",v:String(persona.liquidations),          note:"last 30d" },
+                  { k:"repay rate",  v:window.fmt.pct(persona.repagoRate),    note:"lifetime" },
+                  { k:"protocols",   v:String(persona.protocols),             note:"defi · avax" },
+                ].map((item, i) => item
+                  ? <div key={i} style={{ animation: `fadeUp .5s cubic-bezier(.16,1,.3,1) ${.3+i*.08}s both` }}><Ledger c={c} {...item} /></div>
+                  : <div key={i} style={{ height: 1, background: c.faint, margin: '4px 0', animation: `fadeIn .4s ease ${.3+i*.08}s both` }} />
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      function DistributionRail({ c, persona, progress }) {
+        const dist = [4,8,14,22,36,48,62,78,96,124,152,168,184,196,188,172,158,132,96,64,38,18];
+        const max = Math.max(...dist);
+        const e = 1 - Math.pow(1 - Math.min(progress, 1), 2);
+        return (
+          <div style={{ position: 'absolute', top: 84, left: 36, right: 36, height: 80, opacity: Math.min(1, progress * 3) }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
+              <span style={{ fontFamily: '"Geist Mono", monospace', fontSize: 10, color: c.mute, letterSpacing: '.16em' }}>POPULATION · 2,847</span>
+              <span style={{ fontFamily: '"Geist Mono", monospace', fontSize: 10, color: c.sub, letterSpacing: '.06em' }}>μ 624 · σ 142 · you {persona.id==='solid'?'91º':'14º'} pct</span>
+            </div>
+            <svg viewBox="0 0 1208 40" style={{ width: '100%', height: 40 }} preserveAspectRatio="none">
+              {dist.map((v, i) => {
+                const x = (i/(dist.length-1))*1208;
+                const w = 1208/dist.length-2;
+                const h = (v/max)*38*e;
+                const scoreAtBucket = (i/(dist.length-1))*1000;
+                const inMe = Math.abs(scoreAtBucket-persona.totalScore) < 25;
+                return <rect key={i} x={x} y={40-h} width={w} height={h} fill={inMe ? RED : c.faint} />;
+              })}
+            </svg>
+          </div>
+        );
+      }
+
+      function Ledger({ c, k, v, note, accent }) {
+        return (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 18, alignItems: 'baseline', borderBottom: `1px solid ${c.faint}`, paddingBottom: 10 }}>
+            <div>
+              <div style={{ fontFamily: '"Geist Mono", monospace', fontSize: 10, color: c.mute, letterSpacing: '.16em', textTransform: 'uppercase' }}>{k}</div>
+              <div style={{ fontFamily: '"Geist Mono", monospace', fontSize: 10, color: c.sub, marginTop: 4 }}>{note}</div>
+            </div>
+            <div style={{ fontFamily: '"Sora", sans-serif', fontSize: 38, fontWeight: 500, color: accent ? RED : c.ink, letterSpacing: '-.02em', lineHeight: 1 }}>{v}</div>
+          </div>
+        );
+      }
+
+      // ── 04 BREAKDOWN ──────────────────────────────────────────
+      function ReadingPrint({ c, dark, persona, scale, progress }) {
+        const W = 1280;
+        const startX = 100, endX = W-240, trackY = 470;
+        const positives = persona.reasonsPositive.slice(0,4);
+        const negatives = persona.reasonsNegative.slice(0,4);
+        const sequence = [];
+        let acc = 500;
+        sequence.push({ acc: 500, label: 'BASE', sub: 'starting score' });
+        positives.forEach(p => { acc += p.weight; sequence.push({ acc, w: p.weight, label: p.label, sub: p.src, kind: 'pos' }); });
+        negatives.forEach(n => { acc += n.weight; sequence.push({ acc, w: n.weight, label: n.label, sub: n.src, kind: 'neg' }); });
+        sequence.push({ acc: persona.totalScore, label: 'TOTAL', sub: persona.band.toLowerCase() });
+
+        const stepX = (endX-startX)/(sequence.length-1);
+        const yFor = (v) => trackY - ((v-200)/900)*360;
+        const points = sequence.map((s,i) => ({ x: startX+i*stepX, y: yFor(s.acc), data: s }));
+
+        const N = points.length;
+        return (
+          <div style={{ position: 'absolute', inset: 0, opacity: Math.min(1, progress * 2) }}>
+            <svg viewBox={`0 0 ${W} 920`} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
+              <line x1={startX} y1={trackY} x2={endX} y2={trackY} stroke={c.faint} strokeWidth=".5" strokeDasharray="3 6" />
+              <text x={startX-6} y={trackY+4} textAnchor="end" fontFamily="Geist Mono, monospace" fontSize="9" fill={c.mute} letterSpacing=".1em">500</text>
+              {points.slice(0,-1).map((p,i) => {
+                const next = points[i+1];
+                const col = next.data.kind==='pos' ? RED : next.data.kind==='neg' ? c.sub : c.ink;
+                const segP = Math.max(0, Math.min(1, (progress - i/N) * N * 1.3));
+                return <path key={i} d={`M ${p.x} ${p.y} L ${next.x} ${p.y} L ${next.x} ${next.y}`} fill="none" stroke={col}
+                  strokeWidth={next.data.kind==='neg'?1:1.5} opacity={(next.data.kind==='neg'?.5:1) * segP} />;
+              })}
+              {points.map((p,i) => {
+                const s = p.data;
+                const color = s.kind==='pos' ? RED : s.kind==='neg' ? c.sub : c.ink;
+                const above = i%2===0;
+                const dotP = Math.max(0, Math.min(1, (progress - i/N * 0.85) * N * 1.5));
+                return (
+                  <g key={i} style={{ opacity: dotP, transform: `scale(${0.5 + dotP * 0.5})`, transformOrigin: `${p.x}px ${p.y}px` }}>
+                    <circle cx={p.x} cy={p.y} r={!s.kind?5:3.5} fill={color} />
+                    {s.w !== undefined && (
+                      <text x={p.x} y={above?p.y-22:p.y+30} textAnchor="middle" fontFamily="Sora, sans-serif" fontSize="22" fontWeight="600" fill={color} letterSpacing="-.02em">
+                        {s.kind==='pos'?'+':'−'}{Math.abs(s.w)}
+                      </text>
+                    )}
+                    <text x={p.x} y={above?p.y-50:p.y+50} textAnchor="middle" fontFamily="Geist Mono, monospace" fontSize="9" fill={c.mute} letterSpacing=".1em">{(s.sub||'').toUpperCase()}</text>
+                    <foreignObject x={p.x-90} y={above?p.y-90:p.y+60} width="180" height="40">
+                      <div xmlns="http://www.w3.org/1999/xhtml" style={{ fontFamily: '"Sora", sans-serif', fontSize: 11.5, color: c.ink, textAlign: 'center', lineHeight: 1.3 }}>{s.label}</div>
+                    </foreignObject>
+                    {!s.kind && s.label==='BASE' && (
+                      <text x={p.x} y={p.y+16} textAnchor="middle" fontFamily="Geist Mono, monospace" fontSize="12" fontWeight="600" fill={c.ink}>500</text>
+                    )}
+                  </g>
+                );
+              })}
+              <text x={points[points.length-1].x+14} y={points[points.length-1].y+4} fontFamily="Sora, sans-serif" fontSize="56" fontWeight="600" fill={RED} letterSpacing="-.04em">= {persona.totalScore}</text>
+            </svg>
+            <div style={{ position: 'absolute', left: 36, bottom: 70, maxWidth: 560 }}>
+              <h1 style={{ margin: 0, fontFamily: '"Sora", sans-serif', fontSize: 76, fontWeight: 600, lineHeight: .92, letterSpacing: '-.038em', color: c.ink }}>
+                Cada punto,<br /><span style={{ color: RED }}>auditable</span>.
+              </h1>
+              <p style={{ margin: '14px 0 0', fontFamily: '"Geist Mono", monospace', fontSize: 11, lineHeight: 1.65, color: c.sub, letterSpacing: '.02em' }}>
+                Caja blanca: el borrower y el lender ven la misma cuenta.<br />Pesos públicos. modelVersion 0.4.2.
+              </p>
+            </div>
+          </div>
+        );
+      }
+
+      // ── 05 TOKENS → CRÉDITO ───────────────────────────────────
+      function CollateralCredit({ c, dark, persona, scale, progress }) {
+        const [showModal, setShowModal] = useState(false);
+        const portfolios = {
+          solid: [
+            { sym:'WALMA',  name:'Tokenized real estate · RWA', val:24500, ltv:0.65 },
+            { sym:'USDC.e', name:'USD Coin (Avalanche)',         val:18200, ltv:0.92 },
+            { sym:'sAVAX',  name:'Liquid staked AVAX',           val:14018, ltv:0.78 },
+            { sym:'AVAX',   name:'Avalanche native',             val: 2924, ltv:0.72 },
+            { sym:'JOE',    name:'Trader Joe gov token',         val:  740, ltv:0.40 },
+          ],
+          risky: [
+            { sym:'USDC.e',  name:'USD Coin (Avalanche)',   val: 412, ltv:0.92 },
+            { sym:'AVAX',    name:'Avalanche native',       val: 272, ltv:0.72 },
+            { sym:'MEMEBAG', name:'Memecoin bag (mixed)',   val: 880, ltv:0.20 },
+            { sym:'JOE',     name:'Trader Joe gov token',   val: 106, ltv:0.40 },
+          ],
+        };
+        const port = portfolios[persona.id];
+        const totalCollateral = port.reduce((a,t) => a+t.val, 0);
+        const weightedLtv = port.reduce((a,t) => a+t.val*t.ltv, 0)/totalCollateral;
+        const scoreMod = 0.55+(persona.totalScore/1000)*0.55;
+        const finalLtv = Math.min(0.90, weightedLtv*scoreMod);
+        const creditLine = Math.round(totalCollateral*finalLtv);
+        const apr = Math.max(3.4, (12-(persona.totalScore/1000)*7.6)).toFixed(2);
+        const W = 1280;
+        const colA = 80, colARight = 360, colABar = 200;
+        const nodeX = 700, nodeY = 470, outX = 1010;
+        const maxAssetVal = Math.max(...port.map(t => t.val));
+
+        return (
+          <div style={{ position: 'absolute', inset: 0 }}>
+            {showModal && <CreditModal c={c} dark={dark} persona={persona} scale={scale} creditLine={creditLine} apr={apr} finalLtv={finalLtv} onClose={() => setShowModal(false)} />}
+          <div style={{ position: 'absolute', inset: 0, opacity: Math.min(1, progress * 2) }}>
+            <svg viewBox={`0 0 ${W} 920`} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
+              <text x={colA} y={170} fontFamily="Geist Mono, monospace" fontSize="10" fill={c.mute} letterSpacing=".16em">COLATERAL TOKENIZADO</text>
+              <text x={colA} y={186} fontFamily="Geist Mono, monospace" fontSize="9" fill={c.mute} letterSpacing=".06em">{port.length} activos · Avalanche · self-custody</text>
+              <text x={nodeX} y={170} textAnchor="middle" fontFamily="Geist Mono, monospace" fontSize="10" fill={c.mute} letterSpacing=".16em">CREDITIA SCORE</text>
+              <text x={nodeX} y={186} textAnchor="middle" fontFamily="Geist Mono, monospace" fontSize="9" fill={c.mute} letterSpacing=".06em">eleva o castiga el LTV ponderado</text>
+              <text x={outX} y={170} fontFamily="Geist Mono, monospace" fontSize="10" fill={c.mute} letterSpacing=".16em">LÍNEA DE CRÉDITO</text>
+              <text x={outX} y={186} fontFamily="Geist Mono, monospace" fontSize="9" fill={c.mute} letterSpacing=".06em">USDC.e · sin banco · sin nómina</text>
+
+              {port.map((t,i) => {
+                const rowY = 230+i*60;
+                const barLen = (t.val/maxAssetVal)*colABar;
+                const barEnd = colARight+barLen;
+                const lead = i===0;
+                // Bar draws left→right with scroll
+                const barP = Math.max(0, Math.min(1, (progress - i * 0.08) * 2.5));
+                const drawnEnd = colARight + barLen * barP;
+                // Line from asset to score node draws with scroll
+                const lineLen = 300;
+                const lineP = Math.max(0, Math.min(1, (progress - .25 - i * 0.08) * 3));
+                return (
+                  <g key={t.sym} style={{ opacity: Math.max(0, Math.min(1, (progress - i*0.06) * 4)) }}>
+                    <text x={colA} y={rowY+4} fontFamily="Sora, sans-serif" fontWeight="600" fontSize="15" fill={c.ink} letterSpacing="-.01em">{t.sym}</text>
+                    <text x={colA} y={rowY+22} fontFamily="Geist Mono, monospace" fontSize="10" fill={c.mute} letterSpacing=".04em">{t.name}</text>
+                    <line x1={colARight} y1={rowY} x2={drawnEnd} y2={rowY} stroke={lead?RED:c.ink} strokeWidth={lead?2:1.2} opacity={lead?1:.7} />
+                    <circle cx={drawnEnd} cy={rowY} r={lead?4:3} fill={lead?RED:c.ink} opacity={barP > 0.98 ? (lead?1:.8) : 0} />
+                    <text x={barEnd+8} y={rowY+4} fontFamily="Geist Mono, monospace" fontSize="11" fill={c.ink} fontWeight="600" letterSpacing=".02em" opacity={barP}>{window.fmt.usd(t.val)}</text>
+                    <text x={barEnd+8} y={rowY+18} fontFamily="Geist Mono, monospace" fontSize="9" fill={c.mute} letterSpacing=".06em" opacity={barP}>base ltv {Math.round(t.ltv*100)}%</text>
+                    {/* Convergence line to score node — the main red line that advances */}
+                    <path d={`M ${barEnd+60} ${rowY} C ${barEnd+140} ${rowY}, ${nodeX-100} ${nodeY}, ${nodeX-44} ${nodeY}`}
+                      fill="none" stroke={lead?RED:c.faint} strokeWidth={lead?1.4:.6}
+                      strokeDasharray={lineLen} strokeDashoffset={lineLen * (1 - lineP)}
+                      opacity={lead?.9:.8} />
+                  </g>
+                );
+              })}
+
+              <line x1={colA} y1={230+port.length*60+6} x2={650} y2={230+port.length*60+6} stroke={c.faint} strokeWidth=".5" opacity={progress} />
+              <text x={colA} y={230+port.length*60+32} fontFamily="Geist Mono, monospace" fontSize="10" fill={c.mute} letterSpacing=".16em" opacity={progress}>COLATERAL TOTAL</text>
+              <text x={colA+180} y={230+port.length*60+32} fontFamily="Sora, sans-serif" fontSize="22" fontWeight="600" fill={c.ink} letterSpacing="-.02em" opacity={progress}>{window.fmt.usd(totalCollateral)}</text>
+
+              {/* Score node — scales in as you scroll */}
+              <circle cx={nodeX} cy={nodeY} r="54" fill="none" stroke={RED} strokeWidth="1.5"
+                style={{ opacity: Math.min(1, Math.max(0, (progress-.4)*4)), transform: `scale(${Math.max(0.5, Math.min(1, (progress-.4)*5))})`, transformOrigin: `${nodeX}px ${nodeY}px` }} />
+              <circle cx={nodeX} cy={nodeY} r="42" fill="none" stroke={RED} strokeWidth="1"
+                style={{ opacity: Math.min(.35, Math.max(0, (progress-.45)*1.75)) }} />
+              <text x={nodeX} y={nodeY-4} textAnchor="middle" fontFamily="Sora, sans-serif" fontWeight="600" fontSize="34" fill={c.ink} letterSpacing="-.02em" opacity={Math.min(1, Math.max(0,(progress-.5)*5))}>{window.fmt.num(window.scoreOnScale(persona, scale))}</text>
+              <text x={nodeX} y={nodeY+16} textAnchor="middle" fontFamily="Geist Mono, monospace" fontSize="10" fill={c.sub} letterSpacing=".08em" opacity={Math.min(1, Math.max(0,(progress-.5)*5))}>/ {window.fmt.num(scale)} · {persona.band.toLowerCase()}</text>
+              <text x={nodeX} y={nodeY+86} textAnchor="middle" fontFamily="Sora, sans-serif" fontSize="22" fontWeight="600" fill={RED} letterSpacing="-.02em" opacity={Math.min(1, Math.max(0,(progress-.55)*5))}>× {Math.round(finalLtv*100)}%</text>
+              <text x={nodeX} y={nodeY+102} textAnchor="middle" fontFamily="Geist Mono, monospace" fontSize="9" fill={c.mute} letterSpacing=".1em" opacity={Math.min(1, Math.max(0,(progress-.55)*5))}>ltv ponderado × banda</text>
+
+              {/* Final arrow — the culminating red line from score node to credit line */}
+              <line x1={nodeX+54} y1={nodeY} x2={nodeX+54 + (outX-22-(nodeX+54)) * Math.min(1, Math.max(0,(progress-.65)*4))} y2={nodeY}
+                stroke={RED} strokeWidth="1.5" strokeDasharray="4 4" />
+              <polygon points={`${outX-22},${nodeY-6} ${outX-8},${nodeY} ${outX-22},${nodeY+6}`} fill={RED}
+                style={{ opacity: Math.min(1, Math.max(0,(progress-.8)*8)) }} />
+            </svg>
+
+            <div style={{ position: 'absolute', right: 36, top: 268, width: 360, opacity: Math.min(1, Math.max(0, (progress-.7)*5)), transform: `translateY(${Math.max(0,(1-Math.max(0,(progress-.7)*5))*24)}px)` }}>
+              <div style={{ fontFamily: '"Geist Mono", monospace', fontSize: 10, color: c.mute, letterSpacing: '.16em' }}>LÍNEA DESBLOQUEADA</div>
+              <div style={{ fontFamily: '"Sora", sans-serif', fontWeight: 600, fontSize: 84, lineHeight: .9, color: RED, marginTop: 8, letterSpacing: '-.05em' }}>{window.fmt.usd(creditLine)}</div>
+              <div style={{ fontFamily: '"Geist Mono", monospace', fontSize: 11, color: c.sub, marginTop: 6, letterSpacing: '.04em' }}>USDC.e · Avalanche C-Chain</div>
+              <div style={{ marginTop: 22, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <KV c={c} k="APR"           v={`${apr}%`} accent />
+                <KV c={c} k="Plazo máx"     v="180 días" />
+                <KV c={c} k="Liquidación"   v={`${Math.round(finalLtv*100*1.18)}% LTV trigger`} />
+                <KV c={c} k="Health factor" v={(1.18+(persona.totalScore/1000)*0.4).toFixed(2)} />
+                <KV c={c} k="Custodia"      v="smart contract · self" />
+              </div>
+              <button onClick={() => setShowModal(true)} style={{ marginTop: 22, width: '100%', background: RED, color: '#070707', border: 'none', padding: '13px 16px', fontFamily: '"Geist Mono", monospace', fontSize: 12, letterSpacing: '.06em', fontWeight: 600, cursor: 'pointer' }}>tomar crédito →</button>
+              <button onClick={() => window.location.href = `dashboard.html?persona=${persona.id}&scale=${scale}&dark=${dark}`}
+                style={{ marginTop: 8, width: '100%', background: 'transparent', color: c.sub, border: `1px solid ${c.faint}`, padding: '11px 16px', fontFamily: '"Geist Mono", monospace', fontSize: 11, letterSpacing: '.06em', cursor: 'pointer', transition: 'border-color .2s, color .2s' }}
+                onMouseEnter={e => { e.currentTarget.style.borderColor = c.ink; e.currentTarget.style.color = c.ink; }}
+                onMouseLeave={e => { e.currentTarget.style.borderColor = c.faint; e.currentTarget.style.color = c.sub; }}>
+                ver dashboard →
+              </button>
+            </div>
+
+            <div style={{ position: 'absolute', left: 36, bottom: 60, maxWidth: 620, opacity: Math.min(1, Math.max(0, (progress-.15)*3)), transform: `translateY(${Math.max(0,(1-Math.min(1,Math.max(0,(progress-.15)*3)))*20)}px)` }}>
+              <h1 style={{ margin: 0, fontFamily: '"Sora", sans-serif', fontSize: 72, fontWeight: 600, lineHeight: .92, letterSpacing: '-.038em', color: c.ink }}>
+                Tu colateral,<br />tu <span style={{ color: RED }}>crédito</span>.
+              </h1>
+              <p style={{ margin: '12px 0 0', fontFamily: '"Geist Mono", monospace', fontSize: 11, lineHeight: 1.6, color: c.sub, letterSpacing: '.02em' }}>
+                Sin nómina, sin buró, sin años de historial bancario.<br />
+                Tus tokens en Avalanche son tu hoja de vida crediticia.
+              </p>
+              <div style={{ marginTop: 16, display: 'flex', gap: 28, alignItems: 'flex-end' }}>
+                <div>
+                  <div style={{ fontFamily: '"Geist Mono", monospace', fontSize: 9, color: c.mute, letterSpacing: '.18em' }}>BANCO TRADICIONAL</div>
+                  <div style={{ fontFamily: '"Sora", sans-serif', fontSize: 26, color: c.sub, fontWeight: 500, marginTop: 2, letterSpacing: '-.02em' }}>$0</div>
+                  <div style={{ fontFamily: '"Geist Mono", monospace', fontSize: 10, color: c.mute }}>sin historial</div>
+                </div>
+                <div style={{ width: 1, height: 56, background: c.faint }} />
+                <div>
+                  <div style={{ fontFamily: '"Geist Mono", monospace', fontSize: 9, color: RED, letterSpacing: '.18em' }}>CON CREDITIA</div>
+                  <div style={{ fontFamily: '"Sora", sans-serif', fontSize: 26, color: RED, fontWeight: 600, marginTop: 2, letterSpacing: '-.02em' }}>{window.fmt.usd(creditLine)}</div>
+                  <div style={{ fontFamily: '"Geist Mono", monospace', fontSize: 10, color: c.sub }}>@ {apr}% APR</div>
+                </div>
+              </div>
+            </div>
+          </div>{/* end opacity wrapper */}
+          </div>
+        );
+      }
+
+      function KV({ c, k, v, accent }) {
+        return (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: `1px solid ${c.faint}`, paddingBottom: 6 }}>
+            <span style={{ fontFamily: '"Geist Mono", monospace', fontSize: 10, color: c.mute, letterSpacing: '.12em', textTransform: 'uppercase' }}>{k}</span>
+            <span style={{ fontFamily: '"Geist Mono", monospace', fontSize: 13, color: accent ? RED : c.ink, fontWeight: 600 }}>{v}</span>
+          </div>
+        );
+      }
+
+      // ── CREDIT DASHBOARD (moved to dashboard.html) ────────────
+      function _CreditDashboard_REMOVED({ c, dark, persona, scale, creditLine, apr, finalLtv, onClose }) {
+        const score = window.scoreOnScale(persona, scale);
+
+        // Per-persona credit history
+        const history = persona.id === 'solid' ? [
+          { id: 'TX-0081', amount: 8200,  days: 45,  apr: '4.80', status: 'REPAGADO',   date: 'ago 2024', paidDay: 42, health: null },
+          { id: 'TX-0194', amount: 14500, days: 90,  apr: '4.10', status: 'REPAGADO',   date: 'ene 2025', paidDay: 87, health: null },
+          { id: 'TX-0312', amount: 22000, days: 60,  apr: apr,    status: 'ACTIVO',      date: 'abr 2025', paidDay: null, health: (1.18+(persona.totalScore/1000)*0.4).toFixed(2) },
+        ] : [
+          { id: 'TX-0044', amount: 800,   days: 30,  apr: '9.40', status: 'REPAGADO',   date: 'sep 2024', paidDay: 29, health: null },
+          { id: 'TX-0073', amount: 1200,  days: 30,  apr: '9.10', status: 'LIQUIDADO',  date: 'oct 2024', paidDay: 22, health: null },
+        ];
+
+        // Score evolution (6 monthly checkpoints)
+        const scoreHistory = persona.id === 'solid'
+          ? [680, 720, 758, 790, 810, score]
+          : [295, 318, 340, 358, 375, score];
+        const scoreMin = Math.min(...scoreHistory) - 20;
+        const scoreMax = Math.max(...scoreHistory) + 20;
+        const months = ['nov', 'dic', 'ene', 'feb', 'mar', 'abr'];
+        const chartW = 420, chartH = 80;
+        const sx = (i) => (i / (scoreHistory.length - 1)) * chartW;
+        const sy = (v) => chartH - ((v - scoreMin) / (scoreMax - scoreMin)) * chartH;
+        const polyline = scoreHistory.map((v, i) => `${sx(i)},${sy(v)}`).join(' ');
+        const areaPath = `M ${sx(0)},${chartH} ` + scoreHistory.map((v, i) => `L ${sx(i)},${sy(v)}`).join(' ') + ` L ${chartW},${chartH} Z`;
+
+        // Totals
+        const totalBorrowed = history.reduce((a, h) => a + h.amount, 0);
+        const totalRepaid   = history.filter(h => h.status === 'REPAGADO').reduce((a, h) => a + h.amount, 0);
+        const onTime        = history.filter(h => h.status === 'REPAGADO' && h.paidDay <= h.days).length;
+        const onTimeRate    = history.filter(h => h.status !== 'ACTIVO').length > 0
+          ? Math.round(onTime / history.filter(h => h.status !== 'ACTIVO').length * 100) : 100;
+        const activePos     = history.find(h => h.status === 'ACTIVO');
+        const activeLtv     = activePos ? Math.round(finalLtv * 100) : null;
+
+        useEffect(() => {
+          const esc = (e) => { if (e.key === 'Escape') onClose(); };
+          window.addEventListener('keydown', esc);
+          return () => window.removeEventListener('keydown', esc);
+        }, []);
+
+        const statusColor = { REPAGADO: '#19c37d', ACTIVO: RED, LIQUIDADO: '#ff4e5a' };
+
+        return (
+          <div style={{ position: 'absolute', inset: 0, zIndex: 50, display: 'flex', flexDirection: 'column',
+            background: dark ? 'rgba(5,5,5,.99)' : 'rgba(242,235,221,.99)', animation: 'fadeIn .25s ease' }}>
+
+            {/* Header */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+              padding: '16px 28px', borderBottom: `1px solid ${c.rule}`, flexShrink: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <svg width="16" height="16" viewBox="0 0 24 24">
+                  <polygon points="12,3.5 21.5,20.5 2.5,20.5" fill="none" stroke={RED} strokeWidth="1.5"/>
+                  <polygon points="12,8 17.5,18 6.5,18" fill={RED}/>
+                </svg>
+                <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 10, color: c.ink, letterSpacing: '.18em' }}>
+                  CREDITIA · DASHBOARD CREDITICIO ONCHAIN
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.1em' }}>ESC para cerrar</span>
+                <button onClick={onClose} style={{ background: 'transparent', border: `1px solid ${c.faint}`, color: c.sub,
+                  padding: '5px 14px', fontFamily: '"Geist Mono",monospace', fontSize: 10, letterSpacing: '.1em', cursor: 'pointer' }}>
+                  ×  CERRAR
+                </button>
+              </div>
+            </div>
+
+            {/* 3-column body */}
+            <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '260px 1fr 240px', overflow: 'hidden' }}>
+
+              {/* LEFT: Identity + score */}
+              <div style={{ borderRight: `1px solid ${c.rule}`, padding: '22px 18px', overflowY: 'auto',
+                display: 'flex', flexDirection: 'column', gap: 20 }}>
+                {/* Avatar */}
+                <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                  <div style={{ width: 44, height: 44, borderRadius: '50%', background: `hsl(${persona.avatarHue},50%,25%)`,
+                    border: `2px solid ${c.faint}`, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontFamily: '"Sora",sans-serif', fontSize: 18, fontWeight: 700, color: '#fff', flexShrink: 0 }}>
+                    {persona.name[0]}
+                  </div>
+                  <div>
+                    <div style={{ fontFamily: '"Sora",sans-serif', fontSize: 15, fontWeight: 600, color: c.ink }}>{persona.name}</div>
+                    <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.04em' }}>{persona.ens}</div>
+                    <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: persona.bandHex, letterSpacing: '.1em', marginTop: 2 }}>{persona.band}</div>
+                  </div>
+                </div>
+
+                {/* Score big */}
+                <div style={{ textAlign: 'center', padding: '14px 0', borderTop: `1px solid ${c.rule}`, borderBottom: `1px solid ${c.rule}` }}>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.18em', marginBottom: 6 }}>CREDITIA SCORE</div>
+                  <div style={{ fontFamily: '"Sora",sans-serif', fontSize: 56, fontWeight: 600, color: RED, letterSpacing: '-.04em', lineHeight: 1 }}>{score}</div>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.sub, marginTop: 4, letterSpacing: '.06em' }}>/ {scale} · {persona.band.toLowerCase()}</div>
+                </div>
+
+                {/* Key stats */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {[
+                    { k: 'Wallet', v: persona.walletShort },
+                    { k: 'Antigüedad', v: persona.walletAge.label },
+                    { k: 'Transacciones', v: window.fmt.num(persona.txCount) },
+                    { k: 'Protocolos', v: persona.protocols },
+                    { k: 'Repago', v: `${Math.round(persona.repagoRate * 100)}%` },
+                    { k: 'Liquidaciones', v: persona.liquidations },
+                    { k: 'Confianza', v: `${Math.round(persona.confidence * 100)}%` },
+                  ].map(({ k, v }) => (
+                    <div key={k} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: `1px solid ${c.rule}`, paddingBottom: 5 }}>
+                      <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.1em' }}>{k}</span>
+                      <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 10, color: c.ink, fontWeight: 600 }}>{v}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Línea disponible */}
+                <div style={{ background: dark ? 'rgba(255,45,56,.07)' : 'rgba(255,45,56,.06)', border: `1px solid rgba(255,45,56,.2)`, padding: '12px 14px' }}>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 8, color: c.mute, letterSpacing: '.18em', marginBottom: 4 }}>LÍNEA DISPONIBLE</div>
+                  <div style={{ fontFamily: '"Sora",sans-serif', fontSize: 28, fontWeight: 600, color: RED, letterSpacing: '-.03em' }}>{window.fmt.usd(creditLine)}</div>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.sub, marginTop: 2 }}>{apr}% APR · LTV {Math.round(finalLtv*100)}%</div>
+                </div>
+              </div>
+
+              {/* CENTER: Score history + loan history */}
+              <div style={{ padding: '22px 28px', display: 'flex', flexDirection: 'column', gap: 24, overflowY: 'auto' }}>
+
+                {/* Score evolution chart */}
+                <div>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.18em', marginBottom: 14 }}>EVOLUCIÓN DEL SCORE · ÚLTIMOS 6 MESES</div>
+                  <svg width={chartW} height={chartH + 24} style={{ overflow: 'visible' }}>
+                    {/* Grid lines */}
+                    {[0.25, 0.5, 0.75, 1].map(t => (
+                      <line key={t} x1={0} y1={chartH * (1-t)} x2={chartW} y2={chartH * (1-t)}
+                        stroke={c.rule} strokeWidth=".5" strokeDasharray="3 4" />
+                    ))}
+                    {/* Area fill */}
+                    <path d={areaPath} fill={RED} opacity=".07" />
+                    {/* Line */}
+                    <polyline points={polyline} fill="none" stroke={RED} strokeWidth="1.5"
+                      style={{ animation: 'drawPath 1.2s ease forwards', strokeDasharray: 800, strokeDashoffset: 0 }} />
+                    {/* Dots */}
+                    {scoreHistory.map((v, i) => (
+                      <circle key={i} cx={sx(i)} cy={sy(v)} r="3" fill={RED}
+                        style={{ animation: `fadeIn .3s ease ${i*0.15}s both` }} />
+                    ))}
+                    {/* Labels */}
+                    {scoreHistory.map((v, i) => (
+                      <text key={i} x={sx(i)} y={chartH + 16} textAnchor="middle"
+                        fontFamily="Geist Mono, monospace" fontSize="8" fill={c.mute} letterSpacing=".06em">
+                        {months[i]}
+                      </text>
+                    ))}
+                    {/* Score labels on last and first */}
+                    <text x={sx(0)} y={sy(scoreHistory[0]) - 7} textAnchor="middle"
+                      fontFamily="Geist Mono, monospace" fontSize="8" fill={c.mute}>{scoreHistory[0]}</text>
+                    <text x={sx(scoreHistory.length-1)} y={sy(scoreHistory[scoreHistory.length-1]) - 7} textAnchor="middle"
+                      fontFamily="Geist Mono, monospace" fontSize="9" fill={RED} fontWeight="600">{score}</text>
+                  </svg>
+                </div>
+
+                {/* Loan history table */}
+                <div>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.18em', marginBottom: 12 }}>HISTORIAL DE CRÉDITO ONCHAIN</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    {/* Header row */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '90px 90px 50px 50px 70px 1fr', gap: 0,
+                      padding: '6px 10px', background: c.faint }}>
+                      {['TX', 'MONTO', 'DÍAS', 'APR', 'FECHA', 'ESTADO'].map(h => (
+                        <span key={h} style={{ fontFamily: '"Geist Mono",monospace', fontSize: 8, color: c.mute, letterSpacing: '.12em' }}>{h}</span>
+                      ))}
+                    </div>
+                    {history.map((h, i) => (
+                      <div key={h.id} style={{ display: 'grid', gridTemplateColumns: '90px 90px 50px 50px 70px 1fr',
+                        padding: '10px 10px', borderBottom: `1px solid ${c.rule}`,
+                        background: h.status === 'ACTIVO' ? (dark ? 'rgba(255,45,56,.04)' : 'rgba(255,45,56,.03)') : 'transparent',
+                        animation: `fadeUp .35s ease ${i*0.1}s both` }}>
+                        <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute }}>{h.id}</span>
+                        <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 10, color: c.ink, fontWeight: 600 }}>{window.fmt.usd(h.amount)}</span>
+                        <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.sub }}>{h.days}d</span>
+                        <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.sub }}>{h.apr}%</span>
+                        <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute }}>{h.date}</span>
+                        <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: statusColor[h.status], letterSpacing: '.06em' }}>
+                          {h.status === 'REPAGADO' ? `✓ repagado día ${h.paidDay}` :
+                           h.status === 'LIQUIDADO' ? `✗ liquidado día ${h.paidDay}` :
+                           '◉ activo'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Repayment activity mini bars */}
+                <div>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.18em', marginBottom: 10 }}>ACTIVIDAD DE REPAGO · ÚLTIMOS 12 MESES</div>
+                  <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 36 }}>
+                    {(persona.pulse || []).slice(0, 24).map((v, i) => {
+                      const maxP = Math.max(...(persona.pulse||[1]).slice(0,24));
+                      const h = Math.max(2, (v/maxP) * 34);
+                      const active = i >= 18;
+                      return (
+                        <div key={i} style={{ width: 8, height: h, background: active ? RED : c.faint,
+                          opacity: active ? 1 : 0.5, transition: 'height .3s ease', flexShrink: 0 }} />
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* RIGHT: Active position + global metrics */}
+              <div style={{ borderLeft: `1px solid ${c.rule}`, padding: '22px 18px', overflowY: 'auto',
+                display: 'flex', flexDirection: 'column', gap: 18 }}>
+
+                {activePos ? (
+                  <div>
+                    <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: RED, letterSpacing: '.18em', marginBottom: 12 }}>◉ POSICIÓN ACTIVA</div>
+                    <div style={{ fontFamily: '"Sora",sans-serif', fontSize: 32, fontWeight: 600, color: c.ink, letterSpacing: '-.03em', lineHeight: 1 }}>{window.fmt.usd(activePos.amount)}</div>
+                    <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.sub, marginTop: 4, marginBottom: 14 }}>prestado · {activePos.id}</div>
+                    {[
+                      { k: 'Health factor', v: activePos.health, accent: parseFloat(activePos.health) > 1.5 },
+                      { k: 'LTV actual',    v: `${activeLtv}%` },
+                      { k: 'APR',           v: `${activePos.apr}%` },
+                      { k: 'Plazo',         v: `${activePos.days} días` },
+                      { k: 'Red',           v: 'Avalanche C-Chain' },
+                      { k: 'Token',         v: 'USDC.e' },
+                    ].map(({ k, v, accent }) => (
+                      <div key={k} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: `1px solid ${c.rule}`, paddingBottom: 7, marginBottom: 7 }}>
+                        <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.08em' }}>{k}</span>
+                        <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 10, color: accent ? '#19c37d' : c.ink, fontWeight: 600 }}>{v}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div>
+                    <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.18em', marginBottom: 8 }}>POSICIÓN ACTIVA</div>
+                    <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 10, color: c.mute }}>Sin posiciones abiertas</div>
+                  </div>
+                )}
+
+                <div style={{ borderTop: `1px solid ${c.rule}`, paddingTop: 18 }}>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.18em', marginBottom: 12 }}>MÉTRICAS GLOBALES</div>
+                  {[
+                    { k: 'Total prestado',  v: window.fmt.usd(totalBorrowed) },
+                    { k: 'Total repagado',  v: window.fmt.usd(totalRepaid) },
+                    { k: 'Créditos totales', v: history.length },
+                    { k: 'On-time rate',    v: `${onTimeRate}%`, accent: onTimeRate >= 90 },
+                    { k: 'Liquidaciones',   v: history.filter(h => h.status === 'LIQUIDADO').length, bad: history.filter(h => h.status === 'LIQUIDADO').length > 0 },
+                  ].map(({ k, v, accent, bad }) => (
+                    <div key={k} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: `1px solid ${c.rule}`, paddingBottom: 7, marginBottom: 7 }}>
+                      <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.08em' }}>{k}</span>
+                      <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 10, fontWeight: 600,
+                        color: accent ? '#19c37d' : bad ? '#ff4e5a' : c.ink }}>{v}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ borderTop: `1px solid ${c.rule}`, paddingTop: 14 }}>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 8, color: c.mute, letterSpacing: '.14em', marginBottom: 6 }}>WALLET</div>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.sub }}>{persona.wallet}</div>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 8, color: c.mute, marginTop: 8 }}>Avalanche C-Chain · self-custody</div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        );
+      }
+
+      // ── CREDIT MODAL ──────────────────────────────────────────
+      function CreditModal({ c, dark, persona, scale, creditLine, apr, finalLtv, onClose }) {
+        const [doneScan, setDoneScan] = useState(0);
+        const [phase, setPhase] = useState('scanning');
+        const approved = persona.totalScore >= 400;
+        const score = window.scoreOnScale(persona, scale);
+        const dist = [4,8,14,22,36,48,62,78,96,124,152,168,184,196,188,172,158,132,96,64,38,18];
+        const distMax = Math.max(...dist);
+        const pulseMax = Math.max(...persona.pulse, 1);
+
+        const scanItems = [
+          { label: 'Identidad on-chain', detail: `${persona.walletShort} · Avalanche`, ok: true },
+          { label: 'Historial de wallet', detail: `${persona.walletAge.label} · ${persona.txCount} tx`, ok: persona.walletAge.days >= 90 },
+          { label: 'Colateral tokenizado', detail: window.fmt.usd(creditLine / finalLtv), ok: creditLine > 0 },
+          { label: 'Liquidaciones recientes', detail: `${persona.liquidations} en 30 días`, ok: persona.liquidations === 0 },
+          { label: 'Score crediticio', detail: `${score} / ${scale} · banda ${persona.band}`, ok: persona.totalScore >= 400 },
+          { label: 'Riesgo sybil', detail: `Bot likelihood: ${window.fmt.pct(persona.botLikelihood)}`, ok: persona.botLikelihood < 0.5 },
+        ];
+
+        useEffect(() => {
+          const timers = scanItems.map((_, i) => setTimeout(() => setDoneScan(i + 1), 340 + i * 420));
+          const done = setTimeout(() => setPhase(approved ? 'approved' : 'rejected'), 340 + scanItems.length * 420 + 300);
+          timers.push(done);
+          const esc = (e) => { if (e.key === 'Escape') onClose(); };
+          window.addEventListener('keydown', esc);
+          return () => { timers.forEach(clearTimeout); window.removeEventListener('keydown', esc); };
+        }, []);
+
+        const terms = [
+          { k: 'Línea aprobada', v: window.fmt.usd(creditLine), big: true, accent: true },
+          { k: 'APR', v: `${apr}%`, accent: true },
+          { k: 'LTV ajustado', v: `${Math.round(finalLtv * 100)}%` },
+          { k: 'Plazo máximo', v: '180 días' },
+          { k: 'Liquidación trigger', v: `${Math.round(finalLtv * 100 * 1.18)}% LTV` },
+          { k: 'Health factor', v: (1.18 + (persona.totalScore / 1000) * 0.4).toFixed(2) },
+          { k: 'Red', v: 'Avalanche C-Chain' },
+          { k: 'Token', v: 'USDC.e' },
+          { k: 'KYC requerido', v: 'No' },
+          { k: 'Custodia', v: 'Smart contract' },
+        ];
+
+        return (
+          <div style={{ position: 'absolute', inset: 0, zIndex: 50, display: 'flex', flexDirection: 'column', background: dark ? '#050505' : '#F2EBDD', animation: 'fadeIn .25s ease' }}>
+            {/* Header */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 28px', borderBottom: `1px solid ${c.rule}`, flexShrink: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <svg width="16" height="16" viewBox="0 0 24 24"><polygon points="12,3.5 21.5,20.5 2.5,20.5" fill="none" stroke={RED} strokeWidth="1.5"/><polygon points="12,8 17.5,18 6.5,18" fill={RED}/></svg>
+                <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 10, color: c.ink, letterSpacing: '.18em' }}>CREDITIA · SIMULACIÓN DE CRÉDITO</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.1em' }}>ESC para cerrar</span>
+                <button onClick={onClose} style={{ background: 'transparent', border: `1px solid ${c.faint}`, color: c.sub, padding: '5px 14px', fontFamily: '"Geist Mono",monospace', fontSize: 10, letterSpacing: '.1em', cursor: 'pointer' }}>×  CERRAR</button>
+              </div>
+            </div>
+
+            {/* 3-column body */}
+            <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '300px 1fr 280px', overflow: 'hidden' }}>
+
+              {/* LEFT: Profile + verification */}
+              <div style={{ borderRight: `1px solid ${c.rule}`, padding: '22px 20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 18 }}>
+                {/* Avatar */}
+                <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                  <div style={{ width: 44, height: 44, borderRadius: '50%', background: `hsl(${persona.avatarHue},50%,25%)`, border: `2px solid ${c.faint}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: '"Sora",sans-serif', fontSize: 18, fontWeight: 700, color: '#fff', flexShrink: 0 }}>
+                    {persona.name[0]}
+                  </div>
+                  <div>
+                    <div style={{ fontFamily: '"Sora",sans-serif', fontSize: 15, fontWeight: 600, color: c.ink }}>{persona.name}</div>
+                    <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.04em' }}>{persona.ens}</div>
+                    <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: persona.bandHex, letterSpacing: '.1em', marginTop: 2 }}>{persona.band}</div>
+                  </div>
+                </div>
+
+                {/* Scan checklist */}
+                <div>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.18em', marginBottom: 10 }}>VERIFICACIÓN</div>
+                  {scanItems.map((item, i) => {
+                    const done = i < doneScan;
+                    const active = i === doneScan;
+                    return (
+                      <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 9, marginBottom: 9, opacity: done ? 1 : active ? 0.55 : 0.2, transition: 'opacity .4s ease' }}>
+                        <div style={{ width: 16, height: 16, borderRadius: '50%', border: `1px solid ${done ? (item.ok ? '#19c37d' : '#ff4e5a') : c.faint}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1, background: done ? (item.ok ? 'rgba(25,195,125,.1)' : 'rgba(255,78,90,.1)') : 'transparent', transition: 'all .3s' }}>
+                          {done && <span style={{ fontSize: 8, color: item.ok ? '#19c37d' : '#ff4e5a', lineHeight: 1 }}>{item.ok ? '✓' : '✗'}</span>}
+                          {active && <span style={{ fontSize: 7, color: c.mute, display: 'block', animation: 'spin 1.2s linear infinite' }}>◌</span>}
+                        </div>
+                        <div>
+                          <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 10, color: c.ink }}>{item.label}</div>
+                          <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 8.5, color: c.mute }}>{item.detail}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Factors */}
+                <div>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.18em', marginBottom: 8 }}>FACTORES POSITIVOS</div>
+                  {persona.reasonsPositive.slice(0, 3).map((r, i) => (
+                    <div key={i} style={{ marginBottom: 8, borderBottom: `1px solid ${c.rule}`, paddingBottom: 7 }}>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 10, color: '#19c37d', fontWeight: 600 }}>+{r.weight}</span>
+                        <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9.5, color: c.ink, lineHeight: 1.4 }}>{r.label}</span>
+                      </div>
+                      <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 8, color: c.mute, marginTop: 2 }}>{r.detail} · {r.src}</div>
+                    </div>
+                  ))}
+                  {persona.reasonsNegative.slice(0, 2).map((r, i) => (
+                    <div key={i} style={{ marginBottom: 8, borderBottom: `1px solid ${c.rule}`, paddingBottom: 7 }}>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 10, color: '#ff4e5a', fontWeight: 600 }}>{r.weight}</span>
+                        <span style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9.5, color: c.ink, lineHeight: 1.4 }}>{r.label}</span>
+                      </div>
+                      <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 8, color: c.mute, marginTop: 2 }}>{r.detail} · {r.src}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Tribes */}
+                <div>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.18em', marginBottom: 7 }}>CATEGORÍAS</div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                    {[...persona.tribes, ...persona.archetypes].map((t, i) => (
+                      <span key={i} style={{ fontFamily: '"Geist Mono",monospace', fontSize: 8.5, color: i < persona.tribes.length ? c.sub : c.mute, border: `1px solid ${i < persona.tribes.length ? c.faint : c.rule}`, padding: '3px 7px' }}>{t}</span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* CENTER: Decision + analytics */}
+              <div style={{ padding: '22px 28px', display: 'flex', flexDirection: 'column', gap: 20, overflowY: 'auto' }}>
+                {/* Big decision */}
+                <div style={{ textAlign: 'center', paddingBottom: 20, borderBottom: `1px solid ${c.rule}` }}>
+                  {phase === 'scanning' ? (
+                    <div>
+                      <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.2em', marginBottom: 10 }}>PROCESANDO SOLICITUD</div>
+                      <div style={{ fontFamily: '"Sora",sans-serif', fontSize: 52, fontWeight: 600, color: c.ink, letterSpacing: '-.04em', lineHeight: 1 }}>Evaluando…</div>
+                      <div style={{ width: 240, height: 2, background: c.faint, margin: '16px auto 0', overflow: 'hidden' }}>
+                        <div style={{ height: '100%', background: RED, width: `${(doneScan / scanItems.length) * 100}%`, transition: 'width .4s cubic-bezier(.16,1,.3,1)' }} />
+                      </div>
+                      <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, marginTop: 8, letterSpacing: '.06em' }}>{doneScan} / {scanItems.length} verificaciones</div>
+                    </div>
+                  ) : (
+                    <div style={{ animation: 'fadeUp .5s ease' }}>
+                      <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: approved ? '#19c37d' : '#ff4e5a', letterSpacing: '.2em', marginBottom: 8 }}>
+                        {approved ? '✓  CRÉDITO APROBADO' : '✗  SOLICITUD RECHAZADA'}
+                      </div>
+                      <div style={{ fontFamily: '"Sora",sans-serif', fontSize: 84, fontWeight: 600, color: approved ? RED : '#ff4e5a', letterSpacing: '-.05em', lineHeight: .9 }}>
+                        {approved ? window.fmt.usd(creditLine) : '$0'}
+                      </div>
+                      <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 11, color: c.sub, marginTop: 10, letterSpacing: '.02em' }}>
+                        {approved ? `${apr}% APR · 180 días máx · Fuji testnet` : 'score insuficiente · intenta mejorar tu perfil en 90 días'}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Score distribution */}
+                <div>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.18em', marginBottom: 10 }}>DISTRIBUCIÓN DE SCORE · POBLACIÓN 2,847</div>
+                  <div style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 52 }}>
+                    {dist.map((v, i) => {
+                      const h = (v / distMax) * 48;
+                      const scoreAt = (i / (dist.length - 1)) * 1000;
+                      const isMe = Math.abs(scoreAt - persona.totalScore) < 28;
+                      return <div key={i} style={{ flex: 1, height: h, background: isMe ? RED : c.faint, transition: `height .6s ease ${i * .02}s` }} />;
+                    })}
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: '"Geist Mono",monospace', fontSize: 8, color: c.mute, marginTop: 4 }}>
+                    <span>0</span><span>250</span><span>500</span><span>750</span><span>1000</span>
+                  </div>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: RED, marginTop: 5 }}>
+                    ▲ posición: {persona.totalScore} · percentil {persona.id === 'solid' ? '91' : '14'}º
+                  </div>
+                </div>
+
+                {/* Score components */}
+                <div>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.18em', marginBottom: 10 }}>COMPONENTES</div>
+                  {[
+                    { k: 'Wallet on-chain', v: persona.walletScore, max: 500, color: RED },
+                    { k: 'Score social', v: persona.socialScore, max: 500, color: c.sub },
+                    { k: 'Sybil resistance', v: persona.sybilScore, max: 100, color: persona.sybilScore > 70 ? '#19c37d' : '#c77734' },
+                  ].map(row => (
+                    <div key={row.k} style={{ marginBottom: 10 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: '"Geist Mono",monospace', fontSize: 9.5, marginBottom: 4 }}>
+                        <span style={{ color: c.ink }}>{row.k}</span>
+                        <span style={{ color: row.color }}>{row.v} / {row.max}</span>
+                      </div>
+                      <div style={{ height: 3, background: c.faint }}>
+                        <div style={{ height: '100%', background: row.color, width: phase === 'scanning' ? '0%' : `${(row.v / row.max) * 100}%`, transition: 'width 1.1s cubic-bezier(.16,1,.3,1) .3s' }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Activity pulse */}
+                <div>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.18em', marginBottom: 8 }}>ACTIVIDAD 30D · POSTS VS TRANSACCIONES</div>
+                  <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 52 }}>
+                    {persona.pulse.map((v, i) => (
+                      <div key={i} style={{ flex: 1, height: pulseMax > 0 ? (v / pulseMax) * 48 : 0, background: `hsl(${persona.avatarHue},55%,${35 + (v / pulseMax) * 25}%)`, opacity: 0.6 + (v / pulseMax) * 0.4, transition: `height .5s ease ${i * .025}s` }} />
+                    ))}
+                  </div>
+                </div>
+
+                {/* PnL spark */}
+                {persona.pnlSeries && (
+                  <div>
+                    <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.18em', marginBottom: 8 }}>TRAYECTORIA PnL 30D</div>
+                    <svg viewBox="0 0 400 60" style={{ width: '100%', height: 60 }}>
+                      {(() => {
+                        const series = persona.pnlSeries;
+                        const minV = Math.min(...series), maxV = Math.max(...series), rng = (maxV - minV) || 1;
+                        const px = (i) => (i / (series.length - 1)) * 400;
+                        const py = (v) => 55 - ((v - minV) / rng) * 50;
+                        const d = series.map((v, i) => `${i === 0 ? 'M' : 'L'} ${px(i).toFixed(1)} ${py(v).toFixed(1)}`).join(' ');
+                        const last = series[series.length - 1];
+                        const isUp = last >= 0;
+                        return <>
+                          <path d={d} fill="none" stroke={isUp ? '#19c37d' : '#ff4e5a'} strokeWidth="1.5"
+                            strokeDasharray="1000" strokeDashoffset={phase === 'scanning' ? 1000 : 0}
+                            style={{ transition: 'stroke-dashoffset 1.4s cubic-bezier(.16,1,.3,1) .5s' }} />
+                          <circle cx={px(series.length - 1)} cy={py(last)} r="3.5" fill={isUp ? '#19c37d' : '#ff4e5a'} style={{ animation: phase !== 'scanning' ? 'scaleIn .4s ease .5s both' : 'none', transformOrigin: `${px(series.length-1)}px ${py(last)}px` }} />
+                        </>;
+                      })()}
+                    </svg>
+                    <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: persona.realizedPnl >= 0 ? '#19c37d' : '#ff4e5a', marginTop: 2 }}>
+                      PnL realizado: {window.fmt.signedUsd(persona.realizedPnl)}
+                    </div>
+                  </div>
+                )}
+
+                {/* Associates */}
+                <div>
+                  <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.18em', marginBottom: 7 }}>ASOCIADOS NOTABLES</div>
+                  {persona.associates.map((a, i) => (
+                    <div key={i} style={{ fontFamily: '"Geist Mono",monospace', fontSize: 10, color: c.sub, padding: '5px 0', borderBottom: `1px solid ${c.rule}` }}>{a}</div>
+                  ))}
+                </div>
+              </div>
+
+              {/* RIGHT: Credit terms */}
+              <div style={{ borderLeft: `1px solid ${c.rule}`, padding: '22px 20px', display: 'flex', flexDirection: 'column', gap: 14, overflowY: 'auto' }}>
+                <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.mute, letterSpacing: '.18em' }}>TÉRMINOS DE CRÉDITO</div>
+
+                {phase === 'approved' && approved && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 0, animation: 'fadeUp .5s ease .1s both' }}>
+                    {terms.map((row, i) => (
+                      <div key={row.k} style={{ borderBottom: `1px solid ${c.faint}`, paddingBottom: 9, marginBottom: 9, animation: `fadeUp .4s ease ${.1+i*.06}s both` }}>
+                        <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 8.5, color: c.mute, letterSpacing: '.1em', textTransform: 'uppercase' }}>{row.k}</div>
+                        <div style={{ fontFamily: row.big ? '"Sora",sans-serif' : '"Geist Mono",monospace', fontSize: row.big ? 28 : 13, fontWeight: row.big ? 600 : 400, color: row.accent ? RED : c.ink, marginTop: 2, letterSpacing: row.big ? '-.02em' : '.02em' }}>{row.v}</div>
+                      </div>
+                    ))}
+                    <button style={{ width: '100%', background: RED, color: '#070707', border: 'none', padding: '13px 0', fontFamily: '"Geist Mono",monospace', fontSize: 11, fontWeight: 700, letterSpacing: '.1em', cursor: 'pointer', marginTop: 6 }}>
+                      FIRMAR CONTRATO →
+                    </button>
+                    <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 8, color: c.mute, textAlign: 'center', marginTop: 10, lineHeight: 1.7 }}>
+                      Simulación · Fuji testnet únicamente.<br />No constituye oferta financiera real.
+                    </div>
+                  </div>
+                )}
+
+                {phase === 'approved' && !approved && (
+                  <div style={{ animation: 'fadeUp .5s ease .1s both', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 10, color: '#ff4e5a', lineHeight: 1.65 }}>
+                      Score por debajo del umbral mínimo de 400 puntos.
+                    </div>
+                    <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 9, color: c.sub, lineHeight: 1.8 }}>
+                      Opciones:<br />
+                      · Colateral sobrecolateralizado 150%<br />
+                      · Mejorar score en 90 días<br />
+                      · Solicitar revisión manual
+                    </div>
+                  </div>
+                )}
+
+                {phase === 'scanning' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {['Línea aprobada', 'APR', 'LTV', 'Plazo', 'Red', 'KYC', 'Custodia'].map(k => (
+                      <div key={k} style={{ borderBottom: `1px solid ${c.rule}`, paddingBottom: 8 }}>
+                        <div style={{ fontFamily: '"Geist Mono",monospace', fontSize: 8.5, color: c.mute }}>{k}</div>
+                        <div style={{ height: 10, background: c.faint, marginTop: 4, width: k === 'Línea aprobada' ? '65%' : '45%', animation: 'pulse .9s ease infinite' }} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      window.DirectionAbstract = AbstractFrame;
+    })();
+  </script>
+
+  <!-- ── APP SHELL ───────────────────────────────────────────── -->
+  <script type="text/babel">
+    // Scale stage to fill viewport
+    function scaleStage() {
+      const stage = document.getElementById('stage');
+      const scaleX = window.innerWidth / 1280;
+      const scaleY = (window.innerHeight - 48) / 920; // leave room for controls
+      const s = Math.min(scaleX, scaleY);
+      const left = (window.innerWidth - 1280 * s) / 2;
+      const top  = ((window.innerHeight - 48) - 920 * s) / 2;
+      stage.style.transform = `scale(${s})`;
+      stage.style.left = left + 'px';
+      stage.style.top  = top + 'px';
+    }
+    window.addEventListener('resize', scaleStage);
+    scaleStage();
+
+    const appState = { persona: 'solid', scale: 1000, dark: true };
+    let root = null;
+
+    function renderApp() {
+      const { persona, scale, dark } = appState;
+      document.body.style.background = dark ? '#070707' : '#F2EBDD';
+      const el = React.createElement(window.DirectionAbstract, {
+        persona: window.PERSONAS[persona],
+        scale, density: 'medium', dark,
+      });
+      if (!root) {
+        root = ReactDOM.createRoot(document.getElementById('stage'));
+      }
+      root.render(el);
+    }
+
+    window.setPersona = (p) => {
+      appState.persona = p;
+      document.getElementById('btn-solid').classList.toggle('active', p === 'solid');
+      document.getElementById('btn-risky').classList.toggle('active', p === 'risky');
+      renderApp();
+    };
+    window.setScale = (s) => {
+      appState.scale = s;
+      document.getElementById('btn-1000').classList.toggle('active', s === 1000);
+      document.getElementById('btn-3000').classList.toggle('active', s === 3000);
+      renderApp();
+    };
+    window.setDark = (d) => {
+      appState.dark = d;
+      document.getElementById('btn-dark').classList.toggle('active', d);
+      document.getElementById('btn-light').classList.toggle('active', !d);
+      renderApp();
+    };
+
+    // Initial render — hide loader when done
+    renderApp();
+    document.getElementById('loading').style.display = 'none';
+  </script>
+</body>
+</html>

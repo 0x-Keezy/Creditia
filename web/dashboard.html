@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Creditia · Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; font-family: "Sora", system-ui, sans-serif; overflow: hidden; }
+    #root { width: 100%; height: 100%; }
+    @keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes fadeUp  { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes drawPath{ from { stroke-dashoffset: 800; } to { stroke-dashoffset: 0; } }
+    @keyframes spin    { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const RED   = '#FF2D38';
+    const CREAM = '#F2EBDD';
+
+    const PERSONAS = {
+      solid: {
+        id: 'solid', name: 'Solano', ens: 'solano.avax', handle: '@solanocrypto',
+        wallet: '0x4f8a · 2cE1 · 9d11 · 82c1', walletShort: '0x4f8a…82c1',
+        avatarHue: 24, band: 'SÓLIDO', bandHex: '#19c37d',
+        totalScore: 820, walletScore: 412, socialScore: 408, sybilScore: 92, confidence: 0.91,
+        walletAge: { days: 1834, label: '5 años, 1 mes', since: 'feb 2021' },
+        txCount: 2847, avaxStaked: 412.5, avaxStakedUsd: 14018, realizedPnl: 18420,
+        liquidations: 0, protocols: 14, avalancheTx: 2104, repagoRate: 1.0,
+        drawdownMax: 0.18, diversityIndex: 0.74, smartMoneyInteractions: 12,
+        socialAge: { years: 6.2, since: 'mar 2020' }, followers: 8412, following: 1240,
+        smartFollowers: 41, botLikelihood: 0.03, engagementQuality: 0.84,
+        realName: 'Verificado · doxxed', rugOverlap: 'Ninguno',
+        pulse: [4,6,5,8,7,9,11,8,12,10,9,13,11,10,12,9,11,14,12,11,10,13,15,12,11,10,12,14,11,13],
+        reasonsPositive: [
+          { weight: 18, label: 'Wallet con 5+ años de historial limpio', detail: 'Primera tx feb 2021 · sin liquidaciones', src: 'avalanche' },
+          { weight: 14, label: '14 protocolos DeFi · repago 100%', detail: 'Benqi, Trader Joe, GMX, Pangolin, Aave Fuji', src: 'debank' },
+          { weight: 12, label: '412 AVAX staked en validadores activos', detail: '$14,018 stake · 2 validadores · 0 slashings', src: 'avalanche' },
+          { weight: 11, label: 'Cuenta X · 6+ años · 41 smart followers', detail: 'Verificada · seguida por @ava_labs · @benqi', src: 'fair.club' },
+          { weight: 9, label: 'Patrón smart-money receiver', detail: '12 interacciones con clusters etiquetados', src: 'arkham' },
+        ],
+        reasonsNegative: [
+          { weight: -6, label: 'Concentración 62% en USDC', detail: 'Diversificación recomendada para mejorar banda', src: 'debank' },
+          { weight: -3, label: 'Volumen 30D por debajo de mediana', detail: '−42% vs media trailing 6m', src: 'glacier' },
+        ],
+        tribes: ['Avalanche','DeFi Builder','Validators'],
+        archetypes: ['Validator','Lender','Long-term holder'],
+      },
+      risky: {
+        id: 'risky', name: 'crowd0xb', ens: 'no resuelve', handle: '@dgenfarmoor',
+        wallet: '0xFa11 · 8B7d · D040 · 91dd', walletShort: '0xFa11…91dd',
+        avatarHue: 350, band: 'FRÁGIL', bandHex: '#ff4e5a',
+        totalScore: 310, walletScore: 142, socialScore: 121, sybilScore: 28, confidence: 0.74,
+        walletAge: { days: 47, label: '1 mes, 17 días', since: 'mar 2026' },
+        txCount: 312, avaxStaked: 0, avaxStakedUsd: 0, realizedPnl: -2840,
+        liquidations: 2, protocols: 3, avalancheTx: 89, repagoRate: 0.42,
+        drawdownMax: 0.71, diversityIndex: 0.21, smartMoneyInteractions: 0,
+        socialAge: { years: 0.24, since: 'feb 2026' }, followers: 184, following: 2104,
+        smartFollowers: 1, botLikelihood: 0.62, engagementQuality: 0.21,
+        realName: 'No verificado · burner', rugOverlap: '3 contratos coincidentes',
+        pulse: [0,0,0,0,0,2,5,8,14,22,18,9,4,2,12,18,24,19,8,3,2,1,4,8,16,21,15,7,3,2],
+        reasonsPositive: [
+          { weight: 4, label: 'Wallet activa en últimos 7 días', detail: 'Tx diaria · sin interrupciones >24h', src: 'glacier' },
+          { weight: 3, label: 'Sin exposición a contratos rug confirmados', detail: '0 matches vs lista Arkham', src: 'arkham' },
+        ],
+        reasonsNegative: [
+          { weight: -22, label: 'Wallet con 47 días de vida', detail: 'Por debajo del umbral mínimo de 180 días', src: 'avalanche' },
+          { weight: -18, label: '2 liquidaciones en últimos 30 días', detail: '−$1,240 + −$890 en Benqi Avalanche', src: 'debank' },
+          { weight: -16, label: 'Cuenta X con 87 días · 62% bot likelihood', detail: 'Engagement bajo · seguidores recién creados', src: 'fair.club' },
+          { weight: -12, label: 'Cluster de 4 wallets vinculadas detectado', detail: 'Patrón wallet hopping · misma fuente USDC', src: 'cielo' },
+          { weight: -8, label: 'Drawdown −71% sin recuperación', detail: 'PnL realizado: −$2,840 últimos 30 días', src: 'debank' },
+        ],
+        tribes: ['Airdrop farmer','Memecoins'],
+        archetypes: ['Farmer','Burner wallet','New account'],
+      },
+    };
+
+    const fmt = {
+      usd: (n) => '$' + Math.round(n).toLocaleString('en-US'),
+      num: (n) => Number(n).toLocaleString('en-US'),
+      pct: (n) => Math.round(n * 100) + '%',
+    };
+
+    function scoreOnScale(persona, scale) {
+      return scale === 3000 ? Math.round(persona.totalScore * 3) : persona.totalScore;
+    }
+
+    function pal(dark) {
+      return dark ? {
+        bg: '#070707', ink: CREAM, sub: 'rgba(242,235,221,.55)', mute: 'rgba(242,235,221,.32)',
+        faint: 'rgba(242,235,221,.14)', rule: 'rgba(242,235,221,.10)',
+      } : {
+        bg: '#F2EBDD', ink: '#0B0B0B', sub: 'rgba(11,11,11,.60)', mute: 'rgba(11,11,11,.36)',
+        faint: 'rgba(11,11,11,.14)', rule: 'rgba(11,11,11,.10)',
+      };
+    }
+
+    function Row({ c, k, v, accent, bad }) {
+      return (
+        <div style={{ display:'flex', justifyContent:'space-between', borderBottom:`1px solid ${c.rule}`, paddingBottom:6, marginBottom:6 }}>
+          <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.mute, letterSpacing:'.1em' }}>{k}</span>
+          <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:10, fontWeight:600,
+            color: accent ? '#19c37d' : bad ? '#ff4e5a' : c.ink }}>{v}</span>
+        </div>
+      );
+    }
+
+    function Dashboard() {
+      const params = new URLSearchParams(window.location.search);
+      const personaId = params.get('persona') || 'solid';
+      const scale     = parseInt(params.get('scale') || '1000', 10);
+      const dark      = params.get('dark') !== 'false';
+
+      const [activePersona, setActivePersona] = useState(personaId);
+      const [activeScale,   setActiveScale]   = useState(scale);
+      const [isDark,        setIsDark]         = useState(dark);
+
+      const persona = PERSONAS[activePersona];
+      const c       = pal(isDark);
+      const score   = scoreOnScale(persona, activeScale);
+
+      // Portfolio per persona
+      const portfolios = {
+        solid: [
+          { sym:'WALMA',  val:24500, ltv:0.65 },
+          { sym:'USDC.e', val:18200, ltv:0.92 },
+          { sym:'sAVAX',  val:14018, ltv:0.78 },
+          { sym:'AVAX',   val: 2924, ltv:0.72 },
+          { sym:'JOE',    val:  740, ltv:0.40 },
+        ],
+        risky: [
+          { sym:'USDC.e',  val: 412,  ltv:0.92 },
+          { sym:'AVAX',    val: 272,  ltv:0.72 },
+          { sym:'MEMEBAG', val: 880,  ltv:0.20 },
+          { sym:'JOE',     val: 106,  ltv:0.40 },
+        ],
+      };
+      const port           = portfolios[activePersona];
+      const totalCollateral= port.reduce((a,t) => a+t.val, 0);
+      const weightedLtv    = port.reduce((a,t) => a+t.val*t.ltv, 0) / totalCollateral;
+      const scoreMod       = 0.55 + (persona.totalScore/1000) * 0.55;
+      const finalLtv       = Math.min(0.90, weightedLtv * scoreMod);
+      const creditLine     = Math.round(totalCollateral * finalLtv);
+      const apr            = Math.max(3.4, (12 - (persona.totalScore/1000)*7.6)).toFixed(2);
+
+      // Credit history
+      const history = activePersona === 'solid' ? [
+        { id:'TX-0081', amount:8200,  days:45,  apr:'4.80', status:'REPAGADO',  date:'ago 2024', paidDay:42 },
+        { id:'TX-0194', amount:14500, days:90,  apr:'4.10', status:'REPAGADO',  date:'ene 2025', paidDay:87 },
+        { id:'TX-0312', amount:22000, days:60,  apr:apr,    status:'ACTIVO',    date:'abr 2025', paidDay:null,
+          health:(1.18+(persona.totalScore/1000)*0.4).toFixed(2) },
+      ] : [
+        { id:'TX-0044', amount:800,  days:30, apr:'9.40', status:'REPAGADO',  date:'sep 2024', paidDay:29 },
+        { id:'TX-0073', amount:1200, days:30, apr:'9.10', status:'LIQUIDADO', date:'oct 2024', paidDay:22 },
+      ];
+
+      // Score evolution
+      const scoreHistory = activePersona === 'solid'
+        ? [680, 720, 758, 790, 810, score]
+        : [295, 318, 340, 358, 375, score];
+      const months   = ['nov','dic','ene','feb','mar','abr'];
+      const scoreMin = Math.min(...scoreHistory) - 30;
+      const scoreMax = Math.max(...scoreHistory) + 30;
+      const chartW = 500, chartH = 96;
+      const sx = (i) => (i / (scoreHistory.length - 1)) * chartW;
+      const sy = (v) => chartH - ((v - scoreMin) / (scoreMax - scoreMin)) * chartH;
+      const polyline  = scoreHistory.map((v,i) => `${sx(i)},${sy(v)}`).join(' ');
+      const areaPath  = `M ${sx(0)},${chartH} ` + scoreHistory.map((v,i) => `L ${sx(i)},${sy(v)}`).join(' ') + ` L ${chartW},${chartH} Z`;
+
+      // Totals
+      const totalBorrowed = history.reduce((a,h) => a + h.amount, 0);
+      const totalRepaid   = history.filter(h => h.status === 'REPAGADO').reduce((a,h) => a + h.amount, 0);
+      const closed        = history.filter(h => h.status !== 'ACTIVO');
+      const onTimeRate    = closed.length ? Math.round(closed.filter(h => h.status === 'REPAGADO').length / closed.length * 100) : 100;
+      const activePos     = history.find(h => h.status === 'ACTIVO');
+      const statusColor   = { REPAGADO:'#19c37d', ACTIVO:RED, LIQUIDADO:'#ff4e5a' };
+
+      useEffect(() => {
+        document.body.style.background = isDark ? '#070707' : '#F2EBDD';
+      }, [isDark]);
+
+      const ctrlBtn = (active) => ({
+        background: 'transparent',
+        border: `1px solid ${active ? RED : c.faint}`,
+        color: active ? CREAM : c.mute,
+        padding: '5px 14px',
+        fontFamily: '"Geist Mono",monospace', fontSize: 10, letterSpacing: '.1em',
+        cursor: 'pointer', transition: 'all .18s',
+      });
+
+      const sectionLabel = (text) => (
+        <div style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.mute,
+          letterSpacing:'.18em', marginBottom:12, textTransform:'uppercase' }}>{text}</div>
+      );
+
+      return (
+        <div style={{ width:'100%', height:'100%', background:c.bg, color:c.ink, display:'flex', flexDirection:'column',
+          fontFamily:'"Sora",sans-serif', animation:'fadeIn .3s ease' }}>
+
+          {/* ── TOPBAR ── */}
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between',
+            padding:'14px 32px', borderBottom:`1px solid ${c.rule}`, flexShrink:0, gap:16 }}>
+            {/* Left: logo + title */}
+            <div style={{ display:'flex', alignItems:'center', gap:16 }}>
+              <a href="index.html" style={{ display:'flex', alignItems:'center', gap:8, textDecoration:'none' }}>
+                <svg width="18" height="18" viewBox="0 0 24 24">
+                  <polygon points="12,3.5 21.5,20.5 2.5,20.5" fill="none" stroke={RED} strokeWidth="1.5"/>
+                  <polygon points="12,8 17.5,18 6.5,18" fill={RED}/>
+                </svg>
+                <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:11, color:c.ink, letterSpacing:'.08em' }}>creditia</span>
+              </a>
+              <span style={{ color:c.faint }}>·</span>
+              <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:10, color:c.mute, letterSpacing:'.14em' }}>
+                DASHBOARD CREDITICIO ONCHAIN
+              </span>
+            </div>
+            {/* Center: persona + scale controls */}
+            <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+              <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.mute, letterSpacing:'.12em', marginRight:4 }}>PERSONA</span>
+              <button style={ctrlBtn(activePersona==='solid')} onClick={() => setActivePersona('solid')}>SÓLIDO</button>
+              <button style={ctrlBtn(activePersona==='risky')} onClick={() => setActivePersona('risky')}>FRÁGIL</button>
+              <span style={{ color:c.faint, margin:'0 6px' }}>·</span>
+              <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.mute, letterSpacing:'.12em', marginRight:4 }}>ESCALA</span>
+              <button style={ctrlBtn(activeScale===1000)} onClick={() => setActiveScale(1000)}>0 – 1000</button>
+              <button style={ctrlBtn(activeScale===3000)} onClick={() => setActiveScale(3000)}>0 – 3000</button>
+              <span style={{ color:c.faint, margin:'0 6px' }}>·</span>
+              <button style={ctrlBtn(isDark)} onClick={() => setIsDark(true)}>DARK</button>
+              <button style={ctrlBtn(!isDark)} onClick={() => setIsDark(false)}>LIGHT</button>
+            </div>
+            {/* Right: back link */}
+            <a href="index.html" style={{ fontFamily:'"Geist Mono",monospace', fontSize:10,
+              color:c.mute, letterSpacing:'.1em', textDecoration:'none',
+              border:`1px solid ${c.faint}`, padding:'5px 14px',
+              transition:'color .18s, border-color .18s' }}
+              onMouseEnter={e => { e.currentTarget.style.color=c.ink; e.currentTarget.style.borderColor=c.ink; }}
+              onMouseLeave={e => { e.currentTarget.style.color=c.mute; e.currentTarget.style.borderColor=c.faint; }}>
+              ← volver
+            </a>
+          </div>
+
+          {/* ── 3-COLUMN BODY ── */}
+          <div style={{ flex:1, display:'grid', gridTemplateColumns:'280px 1fr 260px', overflow:'hidden' }}>
+
+            {/* LEFT */}
+            <div style={{ borderRight:`1px solid ${c.rule}`, padding:'24px 20px', overflowY:'auto',
+              display:'flex', flexDirection:'column', gap:22 }}>
+
+              {/* Avatar */}
+              <div style={{ display:'flex', gap:12, alignItems:'center' }}>
+                <div style={{ width:48, height:48, borderRadius:'50%', background:`hsl(${persona.avatarHue},50%,25%)`,
+                  border:`2px solid ${c.faint}`, display:'flex', alignItems:'center', justifyContent:'center',
+                  fontFamily:'"Sora",sans-serif', fontSize:20, fontWeight:700, color:'#fff', flexShrink:0 }}>
+                  {persona.name[0]}
+                </div>
+                <div>
+                  <div style={{ fontSize:15, fontWeight:600, color:c.ink }}>{persona.name}</div>
+                  <div style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.mute, letterSpacing:'.04em' }}>{persona.ens}</div>
+                  <div style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:persona.bandHex, letterSpacing:'.1em', marginTop:2 }}>{persona.band}</div>
+                </div>
+              </div>
+
+              {/* Score */}
+              <div style={{ textAlign:'center', padding:'16px 0', borderTop:`1px solid ${c.rule}`, borderBottom:`1px solid ${c.rule}` }}>
+                {sectionLabel('Creditia Score')}
+                <div style={{ fontFamily:'"Sora",sans-serif', fontSize:64, fontWeight:600, color:RED,
+                  letterSpacing:'-.04em', lineHeight:1, animation:'fadeUp .4s ease' }}>{score}</div>
+                <div style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.sub, marginTop:4, letterSpacing:'.06em' }}>
+                  / {activeScale} · {persona.band.toLowerCase()}
+                </div>
+              </div>
+
+              {/* Wallet stats */}
+              <div>
+                {sectionLabel('Wallet')}
+                {[
+                  { k:'Dirección',     v:persona.walletShort },
+                  { k:'Antigüedad',    v:persona.walletAge.label },
+                  { k:'Transacciones', v:fmt.num(persona.txCount) },
+                  { k:'Protocolos',    v:persona.protocols },
+                  { k:'AVAX staked',   v:fmt.usd(persona.avaxStakedUsd) },
+                  { k:'Liquidaciones', v:persona.liquidations, bad: persona.liquidations > 0 },
+                  { k:'Repago rate',   v:fmt.pct(persona.repagoRate), accent: persona.repagoRate >= 0.9 },
+                  { k:'Confianza',     v:fmt.pct(persona.confidence) },
+                  { k:'Bot likelihood',v:fmt.pct(persona.botLikelihood), bad: persona.botLikelihood > 0.5 },
+                ].map(p => <Row key={p.k} c={c} {...p} />)}
+              </div>
+
+              {/* Credit line card */}
+              <div style={{ background: isDark ? 'rgba(255,45,56,.07)' : 'rgba(255,45,56,.06)',
+                border:`1px solid rgba(255,45,56,.22)`, padding:'14px 16px' }}>
+                <div style={{ fontFamily:'"Geist Mono",monospace', fontSize:8, color:c.mute, letterSpacing:'.18em', marginBottom:5 }}>LÍNEA DISPONIBLE</div>
+                <div style={{ fontFamily:'"Sora",sans-serif', fontSize:32, fontWeight:600, color:RED, letterSpacing:'-.03em' }}>{fmt.usd(creditLine)}</div>
+                <div style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.sub, marginTop:3 }}>{apr}% APR · LTV {Math.round(finalLtv*100)}%</div>
+              </div>
+
+              {/* Score factors */}
+              <div>
+                {sectionLabel('Factores clave')}
+                {persona.reasonsPositive.slice(0,3).map((r,i) => (
+                  <div key={i} style={{ marginBottom:8, borderBottom:`1px solid ${c.rule}`, paddingBottom:7 }}>
+                    <div style={{ display:'flex', gap:6 }}>
+                      <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:10, color:'#19c37d', fontWeight:600 }}>+{r.weight}</span>
+                      <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.ink, lineHeight:1.4 }}>{r.label}</span>
+                    </div>
+                    <div style={{ fontFamily:'"Geist Mono",monospace', fontSize:8, color:c.mute, marginTop:2 }}>{r.detail} · {r.src}</div>
+                  </div>
+                ))}
+                {persona.reasonsNegative.slice(0,2).map((r,i) => (
+                  <div key={i} style={{ marginBottom:8, borderBottom:`1px solid ${c.rule}`, paddingBottom:7 }}>
+                    <div style={{ display:'flex', gap:6 }}>
+                      <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:10, color:'#ff4e5a', fontWeight:600 }}>{r.weight}</span>
+                      <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.ink, lineHeight:1.4 }}>{r.label}</span>
+                    </div>
+                    <div style={{ fontFamily:'"Geist Mono",monospace', fontSize:8, color:c.mute, marginTop:2 }}>{r.detail} · {r.src}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* CENTER */}
+            <div style={{ padding:'24px 32px', display:'flex', flexDirection:'column', gap:28, overflowY:'auto' }}>
+
+              {/* Score chart */}
+              <div>
+                {sectionLabel('Evolución del score · últimos 6 meses')}
+                <svg width={chartW} height={chartH + 28} style={{ overflow:'visible' }}>
+                  {[0.25,0.5,0.75,1].map(t => (
+                    <line key={t} x1={0} y1={chartH*(1-t)} x2={chartW} y2={chartH*(1-t)}
+                      stroke={c.rule} strokeWidth=".5" strokeDasharray="3 5" />
+                  ))}
+                  <path d={areaPath} fill={RED} opacity=".06" />
+                  <polyline points={polyline} fill="none" stroke={RED} strokeWidth="2"
+                    style={{ strokeDasharray:800, animation:'drawPath 1.4s cubic-bezier(.16,1,.3,1) forwards' }} />
+                  {scoreHistory.map((v,i) => (
+                    <g key={i} style={{ animation:`fadeIn .3s ease ${i*0.18}s both` }}>
+                      <circle cx={sx(i)} cy={sy(v)} r="4" fill={c.bg} stroke={RED} strokeWidth="1.5" />
+                      <text x={sx(i)} y={sy(v) - 10} textAnchor="middle"
+                        fontFamily="Geist Mono, monospace" fontSize="9" fill={i===scoreHistory.length-1 ? RED : c.mute}
+                        fontWeight={i===scoreHistory.length-1 ? '600' : '400'}>{v}</text>
+                    </g>
+                  ))}
+                  {months.map((m,i) => (
+                    <text key={i} x={sx(i)} y={chartH + 20} textAnchor="middle"
+                      fontFamily="Geist Mono, monospace" fontSize="8" fill={c.mute} letterSpacing=".06em">{m}</text>
+                  ))}
+                </svg>
+              </div>
+
+              {/* Loan history table */}
+              <div>
+                {sectionLabel('Historial de crédito onchain')}
+                <div style={{ border:`1px solid ${c.rule}`, overflow:'hidden' }}>
+                  {/* Header */}
+                  <div style={{ display:'grid', gridTemplateColumns:'100px 100px 50px 55px 80px 1fr',
+                    padding:'8px 14px', background:c.faint, borderBottom:`1px solid ${c.rule}` }}>
+                    {['TX ID','MONTO','DÍAS','APR','FECHA','ESTADO'].map(h => (
+                      <span key={h} style={{ fontFamily:'"Geist Mono",monospace', fontSize:8, color:c.mute, letterSpacing:'.12em' }}>{h}</span>
+                    ))}
+                  </div>
+                  {history.map((h,i) => (
+                    <div key={h.id} style={{ display:'grid', gridTemplateColumns:'100px 100px 50px 55px 80px 1fr',
+                      padding:'12px 14px', borderBottom: i < history.length-1 ? `1px solid ${c.rule}` : 'none',
+                      background: h.status === 'ACTIVO' ? (isDark ? 'rgba(255,45,56,.04)' : 'rgba(255,45,56,.03)') : 'transparent',
+                      animation:`fadeUp .35s ease ${i*0.1}s both` }}>
+                      <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.mute }}>{h.id}</span>
+                      <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:11, color:c.ink, fontWeight:600 }}>{fmt.usd(h.amount)}</span>
+                      <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.sub }}>{h.days}d</span>
+                      <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.sub }}>{h.apr}%</span>
+                      <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.mute }}>{h.date}</span>
+                      <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:statusColor[h.status], letterSpacing:'.04em' }}>
+                        {h.status === 'REPAGADO' ? `✓  repagado día ${h.paidDay}` :
+                         h.status === 'LIQUIDADO' ? `✗  liquidado día ${h.paidDay}` :
+                         '◉  activo'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Collateral breakdown */}
+              <div>
+                {sectionLabel('Colateral tokenizado · Avalanche')}
+                <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+                  {port.map((t,i) => {
+                    const maxVal = Math.max(...port.map(p => p.val));
+                    const barPct = (t.val / maxVal) * 100;
+                    return (
+                      <div key={t.sym} style={{ display:'flex', alignItems:'center', gap:12, animation:`fadeUp .3s ease ${i*0.08}s both` }}>
+                        <div style={{ fontFamily:'"Geist Mono",monospace', fontSize:11, fontWeight:600, color:c.ink, width:72 }}>{t.sym}</div>
+                        <div style={{ flex:1, height:6, background:c.faint, position:'relative', overflow:'hidden' }}>
+                          <div style={{ position:'absolute', inset:0, width:`${barPct}%`, background: i===0 ? RED : c.sub,
+                            animation:'none', transition:'width .6s cubic-bezier(.16,1,.3,1)' }} />
+                        </div>
+                        <div style={{ fontFamily:'"Geist Mono",monospace', fontSize:10, color:c.ink, width:72, textAlign:'right' }}>{fmt.usd(t.val)}</div>
+                        <div style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.mute, width:52, textAlign:'right' }}>LTV {Math.round(t.ltv*100)}%</div>
+                      </div>
+                    );
+                  })}
+                  <div style={{ display:'flex', justifyContent:'space-between', borderTop:`1px solid ${c.faint}`, paddingTop:10, marginTop:4 }}>
+                    <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.mute, letterSpacing:'.12em' }}>COLATERAL TOTAL</span>
+                    <span style={{ fontFamily:'"Sora",sans-serif', fontSize:18, fontWeight:600, color:c.ink }}>{fmt.usd(totalCollateral)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Repayment activity */}
+              <div>
+                {sectionLabel('Actividad onchain · últimos 30 días')}
+                <div style={{ display:'flex', alignItems:'flex-end', gap:3, height:48 }}>
+                  {(persona.pulse || []).slice(0,30).map((v,i) => {
+                    const maxP = Math.max(...(persona.pulse||[1]).slice(0,30));
+                    const h = Math.max(2, (v/maxP) * 46);
+                    const recent = i >= 22;
+                    return (
+                      <div key={i} style={{ flex:1, height:h, background: recent ? RED : c.faint,
+                        opacity: recent ? 1 : 0.45, borderRadius:1 }} />
+                    );
+                  })}
+                </div>
+                <div style={{ display:'flex', justifyContent:'space-between', marginTop:6 }}>
+                  <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:8, color:c.mute }}>30d atrás</span>
+                  <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:8, color:c.mute }}>hoy</span>
+                </div>
+              </div>
+            </div>
+
+            {/* RIGHT */}
+            <div style={{ borderLeft:`1px solid ${c.rule}`, padding:'24px 20px', overflowY:'auto',
+              display:'flex', flexDirection:'column', gap:20 }}>
+
+              {/* Active position */}
+              {activePos ? (
+                <div>
+                  <div style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:RED,
+                    letterSpacing:'.18em', marginBottom:12, display:'flex', alignItems:'center', gap:6 }}>
+                    <span style={{ display:'inline-block', width:6, height:6, borderRadius:'50%', background:RED,
+                      animation:'spin 2s linear infinite', opacity:.8 }} />
+                    POSICIÓN ACTIVA
+                  </div>
+                  <div style={{ fontFamily:'"Sora",sans-serif', fontSize:36, fontWeight:600, color:c.ink,
+                    letterSpacing:'-.03em', lineHeight:1, marginBottom:4 }}>{fmt.usd(activePos.amount)}</div>
+                  <div style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.sub, marginBottom:16 }}>prestado · {activePos.id}</div>
+                  {[
+                    { k:'Health factor', v:activePos.health, accent: parseFloat(activePos.health) > 1.5 },
+                    { k:'LTV actual',    v:`${Math.round(finalLtv*100)}%` },
+                    { k:'APR',           v:`${activePos.apr}%` },
+                    { k:'Plazo',         v:`${activePos.days} días` },
+                    { k:'Red',           v:'Avalanche C-Chain' },
+                    { k:'Token',         v:'USDC.e' },
+                  ].map(p => <Row key={p.k} c={c} {...p} />)}
+                </div>
+              ) : (
+                <div>
+                  {sectionLabel('Posición activa')}
+                  <div style={{ fontFamily:'"Geist Mono",monospace', fontSize:10, color:c.mute }}>Sin posiciones abiertas</div>
+                </div>
+              )}
+
+              {/* Global metrics */}
+              <div style={{ borderTop:`1px solid ${c.rule}`, paddingTop:20 }}>
+                {sectionLabel('Métricas globales')}
+                {[
+                  { k:'Total prestado',   v:fmt.usd(totalBorrowed) },
+                  { k:'Total repagado',   v:fmt.usd(totalRepaid) },
+                  { k:'Créditos totales', v:history.length },
+                  { k:'On-time rate',     v:`${onTimeRate}%`, accent: onTimeRate >= 90 },
+                  { k:'Liquidaciones',    v:history.filter(h => h.status==='LIQUIDADO').length,
+                    bad: history.filter(h => h.status==='LIQUIDADO').length > 0 },
+                ].map(p => <Row key={p.k} c={c} {...p} />)}
+              </div>
+
+              {/* Score components */}
+              <div style={{ borderTop:`1px solid ${c.rule}`, paddingTop:20 }}>
+                {sectionLabel('Composición del score')}
+                {[
+                  { label:'On-chain',  value:persona.walletScore,  max: activeScale },
+                  { label:'Social',    value:persona.socialScore,   max: activeScale },
+                  { label:'Anti-sybil',value:persona.sybilScore,    max: activeScale * 0.15 },
+                ].map(({ label, value, max }) => {
+                  const pct = Math.min(100, (value / max) * 100);
+                  return (
+                    <div key={label} style={{ marginBottom:10 }}>
+                      <div style={{ display:'flex', justifyContent:'space-between', marginBottom:4 }}>
+                        <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.mute }}>{label}</span>
+                        <span style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.ink, fontWeight:600 }}>{value}</span>
+                      </div>
+                      <div style={{ height:3, background:c.faint, position:'relative', overflow:'hidden' }}>
+                        <div style={{ position:'absolute', inset:0, width:`${pct}%`, background:RED }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Social */}
+              <div style={{ borderTop:`1px solid ${c.rule}`, paddingTop:20 }}>
+                {sectionLabel('Reputación social')}
+                {[
+                  { k:'Handle',         v:persona.handle },
+                  { k:'Followers',      v:fmt.num(persona.followers) },
+                  { k:'Smart followers',v:persona.smartFollowers },
+                  { k:'Engagement',     v:fmt.pct(persona.engagementQuality), accent: persona.engagementQuality > 0.6 },
+                  { k:'Bot likelihood', v:fmt.pct(persona.botLikelihood), bad: persona.botLikelihood > 0.5 },
+                ].map(p => <Row key={p.k} c={c} {...p} />)}
+              </div>
+
+              {/* Wallet address */}
+              <div style={{ borderTop:`1px solid ${c.rule}`, paddingTop:16 }}>
+                <div style={{ fontFamily:'"Geist Mono",monospace', fontSize:8, color:c.mute, letterSpacing:'.14em', marginBottom:5 }}>WALLET</div>
+                <div style={{ fontFamily:'"Geist Mono",monospace', fontSize:9, color:c.sub }}>{persona.wallet}</div>
+                <div style={{ fontFamily:'"Geist Mono",monospace', fontSize:8, color:c.mute, marginTop:6 }}>Avalanche C-Chain · self-custody</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<Dashboard />);
+  </script>
+</body>
+</html>
